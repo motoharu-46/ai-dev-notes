@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>プログラミングの独学で挫折しそうなときの判断基準：独学を続けるか、スクールを使うか（実行して確認した手順つき） | 動かして確かめるプログラミング帳</title>
+<meta name="description" content="プログラミングの独学で手が止まったときに、独学を続けるか、質問できるスクールを使うかを判断する順番を、このサイトで実際に実行して確認した手順記事とあわせてまとめました。">
+<link rel="canonical" href="https://ai-dev-notes.cloud-ruto02.workers.dev/g-0005/">
+<meta property="og:title" content="プログラミングの独学で挫折しそうなときの判断基準：独学を続けるか、スクールを使うか（実行して確認した手順つき）"><meta property="og:description" content="プログラミングの独学で手が止まったときに、独学を続けるか、質問できるスクールを使うかを判断する順番を、このサイトで実際に実行して確認した手順記事とあわせてまとめました。">
+<meta property="og:url" content="https://ai-dev-notes.cloud-ruto02.workers.dev/g-0005/"><meta property="og:site_name" content="動かして確かめるプログラミング帳"><meta property="og:type" content="article">
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--line:#e3e3e8;--accent:#0b62d6;--soft:#f5f6f8}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececf0;--muted:#a1a1a8;--line:#333338;--accent:#6aa8ff;--soft:#202024}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.85 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+a{color:var(--accent)}header,main,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:20px;padding-bottom:12px;border-bottom:1px solid var(--line)}header a{color:var(--fg);text-decoration:none;font-weight:700}
+nav{font-size:14px;margin-top:6px}nav a{margin-right:12px;color:var(--muted)}
+h1{font-size:1.55rem;line-height:1.4;margin:24px 0 8px}h2{font-size:1.25rem;margin-top:2.2em;padding-bottom:4px;border-bottom:2px solid var(--line)}h3{font-size:1.08rem;margin-top:1.8em}
+.meta{color:var(--muted);font-size:13px}.pr-note{color:var(--muted);font-size:12px;margin:4px 0 0}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:1em 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{margin:1em 0;padding:8px 14px;border-left:4px solid var(--line);color:var(--muted)}
+.cards{list-style:none;padding:0}.cards li{padding:10px 0;border-bottom:1px solid var(--line)}.cards .meta{display:block}
+footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}footer a{color:var(--muted);margin-right:12px}
+img{max-width:100%;height:auto}
+.code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "プログラミングの独学で挫折しそうなときの判断基準：独学を続けるか、スクールを使うか（実行して確認した手順つき）", "datePublished": "2026-11-30", "dateModified": "2026-11-30", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/g-0005/"}</script>
+</head><body>
+<header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
+<main>
+<h1>プログラミングの独学で挫折しそうなときの判断基準：独学を続けるか、スクールを使うか（実行して確認した手順つき）</h1>
+<p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
+<p class="meta">公開日 <time datetime="2026-11-30">2026-11-30</time>　更新日 <time datetime="2026-11-30">2026-11-30</time>　<a href="/category/guide/">学習ロードマップ</a> / <a href="/category/python/">Python</a></p>
+<p>この記事は 2026年11月30日 時点の情報です。紹介している手順記事は、それぞれの記事に書いた環境で実際に実行して確認しています。</p>
+<h2>結論：止まっている理由を「エラー・環境・作るもの」に分けて確かめ、それでも進めないときに質問できる環境を検討します</h2>
+<p>独学で手が止まると、「自分には向いていないのでは」「スクールに入るべきか」と、いきなり大きな判断をしたくなります。けれども、止まっている理由の多くは、特定のエラー、手元の環境の食い違い、次に何を作るかが決まっていないこと、のどれかに分けられます。理由が分かれば、独学のまま進める方法がある場合も少なくありません。</p>
+<p>この記事では、①止まっている所を1文で書き出す、②エラーなら調べ方の順番を1回通す、③環境の食い違いを確かめる、④小さく再現して質問できる形にする、⑤次に作るものを決める、⑥独学を続けるか質問できる環境を使うかを決める、の6つの順番で判断します。最初の一歩は、今止まっている所を、エラー文や画面の状態も含めて1文で書き出すことです。</p>
+<h2>全体の順番</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>ステップ</th><th>できるようになること</th><th>このサイトの手順記事</th></tr></thead><tbody>
+<tr><td>1. 止まっている所を書き出す</td><td>「何をしたら、何が起きて、何が期待と違うか」を1文で言えるようになる</td><td><a href="/g-0004/">エラーの調べ方の順番</a></td></tr>
+<tr><td>2. エラーなら調べ方を1回通す</td><td>エラー文の最後の行と原因の行から、直し方の見当をつける</td><td><a href="/h-0006/">NoneType の TypeError</a>、<a href="/h-0007/">KeyError（列名）</a>、<a href="/h-0037/">Cannot read properties of undefined</a></td></tr>
+<tr><td>3. 環境の食い違いを確かめる</td><td>どのPythonやNode.jsで、どのフォルダから実行したかを確かめる</td><td><a href="/h-0902/">ModuleNotFoundError（venv）</a>、<a href="/h-0903/">externally-managed-environment</a>、<a href="/h-0009/">FileNotFoundError</a></td></tr>
+<tr><td>4. 小さく再現して質問できる形にする</td><td>数行のコードで同じ状態を作り、人に見せられる形にまとめる</td><td><a href="/h-0010/">循環インポートの ImportError</a>、<a href="/h-0036/">require is not defined</a></td></tr>
+<tr><td>5. 次に作るものを決める</td><td>学ぶ順番の地図を見て、次の小さな目標を1つ決める</td><td><a href="/g-0001/">Pythonで業務自動化まで進める順番</a>、<a href="/g-0003/">Web制作を独学で進める順番</a></td></tr>
+<tr><td>6. 独学を続けるか決める</td><td>ここまでの結果から、独学を続けるか、質問できる環境を使うかを決める</td><td>この記事の最後の節</td></tr>
+</tbody></table></div>
+<h2>ステップ1：止まっている所を1文で書き出す</h2>
+<p>最初にするのは、止まっている所を言葉にすることです。「Pythonが分からない」のような大きな言い方ではなく、「<code>python3 main.py</code> を実行したら <code>ModuleNotFoundError: No module named &#x27;pandas&#x27;</code> が出た。<code>pip install pandas</code> は済んでいる」のように、実行したこと、起きたこと、期待と違う点を1文に入れます。</p>
+<p>書き出してみると、止まっている理由がエラーなのか、環境なのか、そもそも何を作ればよいか分からないのかが見えてきます。この区別が、あとのステップでどの記事や公式ドキュメントを読むかを決める手がかりになります。1文にできないときは、画面に出ている文字をそのまま書き写すところから始めます。</p>
+<ul>
+<li>つまずきやすい所: 「全部分からない」と感じて、1つずつに分けないまま教材を最初からやり直すことです。やり直す前に、どこで止まったかを1つ書いておくと、同じ所で再び止まったときに気づけます。</li>
+<li>このサイトの手順記事: <a href="/g-0004/">プログラミングのエラーを自力で解決する調べ方の順番</a></li>
+<li>公式ドキュメント: <a href="https://docs.python.org/ja/3/tutorial/index.html">https://docs.python.org/ja/3/tutorial/index.html</a></li>
+</ul>
+<h2>ステップ2：エラーで止まっているなら、調べ方の順番を1回通す</h2>
+<p>止まっている理由がエラーなら、エラー文の最後の行で種類と説明を読み、トレースバックから自分のファイルと行番号を見つけ、その行の値を <code>print()</code> で確かめる、という順番を1回通します。エラー文は長くても、要点は最後の1行と、自分のファイルが出ている行にまとまっていることが多いです。</p>
+<p>このサイトのエラー解決記事は、どれもこの順番でエラーを再現し、直し方を実行してエラーが消えたことを実行ログで確かめています。自分のエラーと同じものがあれば、記事の実行ログと見比べると、どこが同じでどこが違うかが分かります。この順番を1回通しても見当がつかないときは、ステップ3とステップ4に進みます。</p>
+<ul>
+<li>つまずきやすい所: 検索で見つけた直し方を、意味を確かめずに次々と試すことです。1つ変えたら1回実行し、結果を見てから次を試すと、何が効いたのかが分かります。</li>
+<li>このサイトの手順記事: <a href="/h-0006/">Pythonで TypeError: &#x27;NoneType&#x27; object is not subscriptable が出たときの原因と直し方</a>、<a href="/h-0007/">pandasで KeyError: &#x27;列名&#x27; が出たときの原因と直し方</a>、<a href="/h-0037/">JavaScriptで TypeError: Cannot read properties of undefined (reading &#x27;xxx&#x27;) が出たときの原因と直し方</a></li>
+<li>公式ドキュメント: <a href="https://docs.python.org/ja/3/tutorial/errors.html">https://docs.python.org/ja/3/tutorial/errors.html</a></li>
+</ul>
+<h2>ステップ3：環境の食い違いを確かめる</h2>
+<p>教材どおりに書いたのに動かないときは、コードより先に環境を疑います。パッケージを入れたPythonと、実行しているPythonが別物になっていることや、実行したフォルダが教材の前提と違うことは、初めのうちによく起きます。<code>python3 --version</code> や <code>pip list</code>、<code>node --version</code> を実行して、今使っているものを確かめます。</p>
+<p>環境の問題は、プログラミングそのものの理解とは別の所で時間を取られやすく、独学で手が止まる大きな理由の1つです。ただ、原因の種類はある程度決まっていて、仮想環境（venv）の有効化、相対パスの基準になるフォルダ、権限の3つを確かめると、多くの場合は見当がつきます。ここで直せれば、独学を続ける上での大きな壁を1つ越えたことになります。</p>
+<ul>
+<li>つまずきやすい所: 権限のエラーを <code>sudo</code> で押し切ろうとすることです。環境を守るための仕組みが止めている場合が多いので、仮想環境を使う方法で直すほうが安全です。</li>
+<li>このサイトの手順記事: <a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）</a>、<a href="/h-0903/">pip install で error: externally-managed-environment が出たときの原因と直し方</a>、[Pythonで FileNotFoundError: [Errno 2] No such file or directory が出たときの原因と直し方](/h-0009/)</li>
+<li>公式ドキュメント: <a href="https://docs.python.org/ja/3/tutorial/venv.html">https://docs.python.org/ja/3/tutorial/venv.html</a></li>
+</ul>
+<h2>ステップ4：小さく再現して、質問できる形にする</h2>
+<p>ステップ2と3で解決しないときは、新しい空のフォルダを作り、問題に関係する部分だけを数行のコードに書き出して、同じ状態になるかを試します。数行で同じエラーが出れば、原因はその数行の中にあると絞り込めます。出なければ、削った部分のどこかに原因があると分かります。</p>
+<p>この小さな再現は、独学を続けるか、人に質問するかを決めるときの分かれ目にもなります。再現できたコードと、実行したコマンド、出力、使っているバージョンがそろっていれば、質問を受け付けている場で聞くときにも、そのまま見せられます。逆に、ここまでの材料がない状態では、質問できる環境があっても答えをもらうまでに時間がかかります。</p>
+<ul>
+<li>つまずきやすい所: 元のプロジェクト全体を見せて「動きません」と聞くことです。小さな再現を作る途中で、自分で原因に気づくことも少なくありません。</li>
+<li>このサイトの手順記事: <a href="/h-0010/">Pythonで ImportError: cannot import name from partially initialized module（循環インポート）が出たときの原因と直し方</a>、<a href="/h-0036/">Node.jsで ReferenceError: require is not defined in ES module scope が出たときの原因と直し方</a></li>
+<li>公式ドキュメント: <a href="https://docs.python.org/ja/3/tutorial/modules.html">https://docs.python.org/ja/3/tutorial/modules.html</a> 、<a href="https://nodejs.org/api/esm.html">https://nodejs.org/api/esm.html</a></li>
+</ul>
+<h2>ステップ5：次に作るものを決める</h2>
+<p>エラーも環境も問題ないのに手が止まっているときは、次に何を作ればよいかが決まっていないことが理由かもしれません。教材を一通り終えたあとに、何から手をつければよいか分からなくなるのは、独学でよくある止まり方です。</p>
+<p>このときは、学ぶ順番の地図を見て、次の小さな目標を1つだけ決めます。たとえば、Pythonなら「フォルダ内のCSVを読んで集計する」、Web制作なら「1枚のページをHTMLとCSSで作る」のように、1回の作業で終わる大きさにします。作ったものは Git で記録しておくと、あとから見返して、どこまで進んだかを確かめられます。</p>
+<ul>
+<li>つまずきやすい所: 最初から大きなアプリを作ろうとして、何から始めればよいか分からなくなることです。1つ動いたら次を足す、を繰り返します。</li>
+<li>このサイトの手順記事: <a href="/g-0001/">Pythonを独学で業務自動化まで進める順番</a>、<a href="/g-0003/">Web制作を独学で進める順番：HTML・CSS・JavaScriptから公開まで</a>、[git push で ! [rejected] main -&gt; main (non-fast-forward) が出たときの原因と直し方](/h-0048/)</li>
+<li>公式ドキュメント: <a href="https://developer.mozilla.org/ja/docs/Learn">https://developer.mozilla.org/ja/docs/Learn</a> 、<a href="https://git-scm.com/book/ja/v2">https://git-scm.com/book/ja/v2</a></li>
+</ul>
+<h2>ステップ6：独学を続けるか、質問できる環境を使うかを決める</h2>
+<p>ここまでのステップで、止まっている理由を特定でき、直し方の見当がついたなら、独学を続けやすい状態です。公式ドキュメントとこのサイトの手順記事を使い、同じ順番で次のエラーにも向き合えます。</p>
+<p>一方で、次のような場合は、質問できる環境を検討する目安になります。小さな再現まで作っても原因が分からない状態が続く場合。自分の書いたコードを人に見てもらい、書き方そのものについて意見がほしい場合。学ぶ順番を自分で決めるより、決まった順番の講座に沿って進めたい場合です。どれに当てはまるかは人によって違うので、ここでは判断の材料として示すにとどめます。</p>
+<ul>
+<li>つまずきやすい所: 止まっている理由を確かめないまま、学び方だけを変えることです。理由が環境のエラーだった場合、学び方を変えても同じ所で止まることがあります。</li>
+<li>このサイトの手順記事: <a href="/g-0004/">プログラミングのエラーを自力で解決する調べ方の順番</a></li>
+<li>公式ドキュメント: <a href="https://docs.python.org/ja/3/tutorial/index.html">https://docs.python.org/ja/3/tutorial/index.html</a></li>
+</ul>
+<h2>独学で進めるか、スクールを使うか</h2>
+<p>このサイトの手順記事と公式ドキュメントを使えば、エラーの調べ方や環境の確かめ方は、独学でも1つずつ身につけられます。この記事の6つのステップも、独学のまま進めることを前提に並べています。</p>
+<p>そのうえで、ステップ6で挙げた目安に当てはまり、質問できる環境や決まった順番の講座がほしい場合は、オンラインのプログラミングスクールも選択肢になります。このサイトではスクールを受講して確かめてはいないため、ここではリンクの紹介にとどめます。学べる内容、質問の受け付け方、料金などの条件は、申し込む前に公式サイトで確認してください。</p>
+<a href="https://px.a8.net/svt/ejp?a8mat=4BGGBN+16V93U+5IZ2+5YRHE" rel="nofollow">『デイトラ』で仕事につながるWebスキルを身につけよう！</a>
+<img border="0" width="1" height="1" src="https://www11.a8.net/0.gif?a8mat=4BGGBN+16V93U+5IZ2+5YRHE" alt="">
+<h2>まとめ</h2>
+<p>独学で手が止まったときは、止まっている所を1文で書き出し、エラー・環境・作るもののどれが理由かを確かめてから、独学を続けるか、質問できる環境を使うかを決めるのがおすすめです。小さな再現を作っておけば、どちらを選んでもそのまま役に立ちます。このページは、手順記事が増えるたびに表と本文を更新します。</p>
+<h2>出典・参考にした公式ドキュメント</h2>
+<ul>
+<li>Python チュートリアル: <a href="https://docs.python.org/ja/3/tutorial/index.html">https://docs.python.org/ja/3/tutorial/index.html</a></li>
+<li>Python チュートリアル「エラーと例外」: <a href="https://docs.python.org/ja/3/tutorial/errors.html">https://docs.python.org/ja/3/tutorial/errors.html</a></li>
+<li>Python 仮想環境とパッケージ: <a href="https://docs.python.org/ja/3/tutorial/venv.html">https://docs.python.org/ja/3/tutorial/venv.html</a></li>
+<li>Python モジュール: <a href="https://docs.python.org/ja/3/tutorial/modules.html">https://docs.python.org/ja/3/tutorial/modules.html</a></li>
+<li>MDN ウェブ開発を学ぶ: <a href="https://developer.mozilla.org/ja/docs/Learn">https://developer.mozilla.org/ja/docs/Learn</a></li>
+<li>Node.js ECMAScript modules: <a href="https://nodejs.org/api/esm.html">https://nodejs.org/api/esm.html</a></li>
+<li>Pro Git（日本語版）: <a href="https://git-scm.com/book/ja/v2">https://git-scm.com/book/ja/v2</a></li>
+</ul>
+<h2>関連記事</h2><ul class="cards"><li><a href="/g-0004/">プログラミングのエラーを自力で解決する調べ方の順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-23</span></li><li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-17</span></li><li><a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）【実行して確認】</a><span class="meta">更新日 2026-11-18</span></li></ul>
+</main>
+<footer><a href="/p-contact/">お問い合わせについて</a><a href="/p-ad-privacy/">広告の表示とプライバシーポリシー</a><a href="/p-about/">運営者情報とこのサイトの作り方</a><div>© 2026 動かして確かめるプログラミング帳</div></footer>
+</body></html>
