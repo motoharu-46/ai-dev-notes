@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>nginx で 502 Bad Gateway が出たときの原因と直し方（connect() failed (111: Connection refused)）【実行して確認】 | 動かして確かめるプログラミング帳</title>
+<meta name="description" content="nginx のリバースプロキシで 502 Bad Gateway が出たときの原因と直し方を、Ubuntu 24.04・nginx 1.24.0・Node.js v22で実際に実行して確認しました。実行ログつき。">
+<link rel="canonical" href="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0074/">
+<meta property="og:title" content="nginx で 502 Bad Gateway が出たときの原因と直し方（connect() failed (111: Connection refused)）【実行して確認】"><meta property="og:description" content="nginx のリバースプロキシで 502 Bad Gateway が出たときの原因と直し方を、Ubuntu 24.04・nginx 1.24.0・Node.js v22で実際に実行して確認しました。実行ログつき。">
+<meta property="og:url" content="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0074/"><meta property="og:site_name" content="動かして確かめるプログラミング帳"><meta property="og:type" content="article">
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--line:#e3e3e8;--accent:#0b62d6;--soft:#f5f6f8}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececf0;--muted:#a1a1a8;--line:#333338;--accent:#6aa8ff;--soft:#202024}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.85 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+a{color:var(--accent)}header,main,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:20px;padding-bottom:12px;border-bottom:1px solid var(--line)}header a{color:var(--fg);text-decoration:none;font-weight:700}
+nav{font-size:14px;margin-top:6px}nav a{margin-right:12px;color:var(--muted)}
+h1{font-size:1.55rem;line-height:1.4;margin:24px 0 8px}h2{font-size:1.25rem;margin-top:2.2em;padding-bottom:4px;border-bottom:2px solid var(--line)}h3{font-size:1.08rem;margin-top:1.8em}
+.meta{color:var(--muted);font-size:13px}.pr-note{color:var(--muted);font-size:12px;margin:4px 0 0}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:1em 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{margin:1em 0;padding:8px 14px;border-left:4px solid var(--line);color:var(--muted)}
+.cards{list-style:none;padding:0}.cards li{padding:10px 0;border-bottom:1px solid var(--line)}.cards .meta{display:block}
+footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}footer a{color:var(--muted);margin-right:12px}
+img{max-width:100%;height:auto}
+.code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "nginx で 502 Bad Gateway が出たときの原因と直し方（connect() failed (111: Connection refused)）【実行して確認】", "datePublished": "2026-12-06", "dateModified": "2026-12-06", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0074/"}</script>
+</head><body>
+<header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
+<main>
+<h1>nginx で 502 Bad Gateway が出たときの原因と直し方（connect() failed (111: Connection refused)）【実行して確認】</h1>
+<p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
+<p class="meta">公開日 <time datetime="2026-12-06">2026-12-06</time>　更新日 <time datetime="2026-12-06">2026-12-06</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/hosting/">サーバー・公開</a></p>
+<p>この記事の手順は 2026年12月6日 に下記の環境で実際に実行して確認しました。</p>
+<h2>結論：nginx の転送先（proxy_pass）にアプリがいないのが原因です。error.log で転送先を確かめ、ポートを合わせます</h2>
+<p>502 Bad Gateway は「nginx 自体は動いているが、転送先のアプリ（upstream）から正しい応答をもらえなかった」という意味です。いちばん多いのは、アプリが起動していない、または <code>proxy_pass</code> に書いたポートとアプリが待ち受けているポートが違うケースです。<br>
+直し方は、<code>/var/log/nginx/error.log</code> の <code>upstream:</code> に出ている転送先と、<code>ss -ltnp</code> で見えるアプリの待ち受けポートを見比べ、<code>proxy_pass</code> かアプリのどちらかを合わせてから <code>nginx -t</code> と再読み込みをすることです。<br>
+この環境では、<code>proxy_pass</code> のポートを 3001 から 3000 に直して再読み込みしたところ、502 が <code>HTTP/1.1 200 OK</code> に変わったことを確認しました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ grep -n proxy_pass /etc/nginx/sites-available/myapp
+6:        proxy_pass http://127.0.0.1:3000;
+
+$ sudo nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful</code></pre>
+<h2>検証環境</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>項目</th><th>バージョン</th></tr></thead><tbody>
+<tr><td>OS</td><td>Ubuntu 24.04.5 LTS</td></tr>
+<tr><td>nginx</td><td>nginx/1.24.0 (Ubuntu)</td></tr>
+<tr><td>node</td><td>v22.23.5</td></tr>
+<tr><td>curl</td><td>curl 8.5.0</td></tr>
+</tbody></table></div>
+<p>お使いの環境（OS・バージョン）が違うと、出力やエラー文が少し変わることがあります。</p>
+<p>nginx は <code>apt</code> で入れた Ubuntu 標準のパッケージです。この実行環境では systemd が使えないため、起動は <code>sudo nginx</code>、再読み込みは <code>sudo nginx -s reload</code> で行いました。通常の Ubuntu サーバーでは <code>sudo systemctl reload nginx</code> でも同じです。また、この環境は IPv6 が無効で、既定のサイト（<code>sites-enabled/default</code> の <code>listen [::]:80</code>）が起動エラーになるため、事前に既定のサイトを無効にしてから実行しています。ログの時刻は UTC です。</p>
+<h2>エラーの再現：Node.js のアプリの前に nginx を置いたら 502 になる</h2>
+<p>Node.js などのアプリを 3000 番ポートで動かし、その前に nginx を置いて 80 番ポートで受ける、という構成でよく起きます。ブラウザで開くと「502 Bad Gateway」とだけ表示され、アプリ側のログには何も出ないので、どこが悪いのか分かりにくいエラーです。</p>
+<p>再現に使ったアプリは、3000 番ポートで文字を返すだけのものです。</p>
+<pre><code class="language-javascript">const http = require('http');
+const PORT = 3000;
+http.createServer((req, res) =&gt; {
+  res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end('Hello from Node.js\n');
+}).listen(PORT, '127.0.0.1', () =&gt; {
+  console.log(`listening on http://127.0.0.1:${PORT}`);
+});</code></pre>
+<p>nginx のサイト設定は次のとおりです。わざと <code>proxy_pass</code> のポートを 3001 にしています。</p>
+<pre><code class="language-nginx">server {
+    listen 80;
+    server_name localhost;
+
+    location / {
+        proxy_pass http://127.0.0.1:3001;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}</code></pre>
+<p>この設定を有効にして nginx を起動し、アプリを起動した状態で curl でアクセスすると、次のようになりました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ node app.js &gt; app.log 2&gt;&amp;1 &amp;
+
+$ sleep 1; cat app.log
+listening on http://127.0.0.1:3000
+
+$ curl -sS -i http://localhost/
+HTTP/1.1 502 Bad Gateway
+Server: nginx/1.24.0 (Ubuntu)
+Date: Sat, 05 Dec 2026 21:49:36 GMT
+Content-Type: text/html
+Content-Length: 166
+Connection: keep-alive
+
+&lt;html&gt;
+&lt;head&gt;&lt;title&gt;502 Bad Gateway&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;center&gt;&lt;h1&gt;502 Bad Gateway&lt;/h1&gt;&lt;/center&gt;
+&lt;hr&gt;&lt;center&gt;nginx/1.24.0 (Ubuntu)&lt;/center&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+<p>アプリは起動しているのに、nginx は 502 を返しています。<code>Server: nginx/1.24.0</code> とあるので、応答を返しているのは nginx です。nginx まではリクエストが届いていて、その先で失敗していることが分かります。</p>
+<h2>原因：proxy_pass の転送先でアプリが待ち受けていない</h2>
+<p>502 の理由は、ブラウザの画面ではなく nginx のエラーログに出ます。最後の1行を見ます。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ sudo tail -n 1 /var/log/nginx/error.log
+2026/12/05 21:49:36 [error] 754#754: *3 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: localhost, request: "GET / HTTP/1.1", upstream: "http://127.0.0.1:3001/", host: "localhost"</code></pre>
+<p>要点は2か所です。<code>connect() failed (111: Connection refused)</code> は「転送先に接続しようとしたが、そのポートで待ち受けているプロセスがなかった」という意味です。<code>upstream: &quot;http://127.0.0.1:3001/&quot;</code> は、nginx がどこに接続しようとしたかを示しています。</p>
+<p>次に、アプリが実際にどのポートで待ち受けているかを <code>ss</code> で確かめます。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ sudo ss -ltnp | grep -E ":(3000|3001) "
+LISTEN 0      511        127.0.0.1:3000       0.0.0.0:*    users:(("node",pid=760,fd=21))                                                                                            
+
+$ grep -n proxy_pass /etc/nginx/sites-available/myapp
+6:        proxy_pass http://127.0.0.1:3001;</code></pre>
+<p>アプリ（node）は 3000 番で待ち受けているのに、nginx は 3001 番に転送しようとしていました。これが 502 の原因です。アプリを起動する前にアクセスした場合も、同じ <code>connect() failed (111: Connection refused)</code> が出ることをこの環境で確認しています。</p>
+<h2>直し方：proxy_pass のポートをアプリに合わせて再読み込みする</h2>
+<p><code>proxy_pass</code> を 3000 番に直し、<code>nginx -t</code> で設定の文法を確かめてから再読み込みします。<code>nginx -t</code> が <code>test is successful</code> にならないうちは再読み込みしないでください。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ sudo sed -i "s#http://127.0.0.1:3001#http://127.0.0.1:3000#" /etc/nginx/sites-available/myapp
+
+$ grep -n proxy_pass /etc/nginx/sites-available/myapp
+6:        proxy_pass http://127.0.0.1:3000;
+
+$ sudo nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+$ sudo nginx -s reload
+2026/12/05 21:49:36 [notice] 783#783: signal process started
+
+$ sleep 1; curl -sS -i http://localhost/
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Sat, 05 Dec 2026 21:49:37 GMT
+Content-Type: text/plain; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+
+Hello from Node.js</code></pre>
+<p><code>HTTP/1.1 200 OK</code> になり、アプリの <code>Hello from Node.js</code> が nginx 経由で返ってきました。アプリ側のポートを変えて合わせても結果は同じです。</p>
+<h2>うまくいかないとき</h2>
+<p>ポートが合っているのに 502 や 504 になる場合は、error.log の文言で原因を見分けます。この環境で次の3パターンを実行して確認しました。</p>
+<ul>
+<li><strong>アプリが途中で止まった</strong>: 動いていたアプリを止めると、同じ <code>connect() failed (111: Connection refused)</code> になります（<code>upstream</code> は 3000 番）。アプリのプロセスが落ちていないか、<code>ss -ltnp</code> で確かめてください。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ pkill -f "node [a]pp.js"; sleep 1; curl -sS -o /dev/null -w "%{http_code}\n" http://localhost/
+502
+
+$ sudo tail -n 1 /var/log/nginx/error.log
+2026/12/05 21:49:38 [error] 786#786: *7 connect() failed (111: Connection refused) while connecting to upstream, client: 127.0.0.1, server: localhost, request: "GET / HTTP/1.1", upstream: "http://127.0.0.1:3000/", host: "localhost"</code></pre>
+<ul>
+<li><strong>アプリが応答を返す前に接続を切った</strong>: 接続はできたのに、アプリが応答の途中で落ちたり接続を切ったりすると、<code>upstream prematurely closed connection</code> という別の文言で 502 になります。この場合は nginx ではなくアプリ側のログ・例外を確認します。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ sleep 1; curl -sS -o /dev/null -w "%{http_code}\n" http://localhost/
+502
+
+$ sudo tail -n 1 /var/log/nginx/error.log
+2026/12/05 21:49:39 [error] 787#787: *9 upstream prematurely closed connection while reading response header from upstream, client: 127.0.0.1, server: localhost, request: "GET / HTTP/1.1", upstream: "http://127.0.0.1:3000/", host: "localhost"</code></pre>
+<ul>
+<li><strong>アプリの応答が遅すぎる</strong>: 応答に時間がかかりすぎると、502 ではなく 504 Gateway Time-out になり、<code>upstream timed out (110: Connection timed out)</code> が出ます。この環境では <code>proxy_read_timeout 3s;</code> にして、5秒後に応答するアプリで確かめました（既定値は60秒です）。重い処理を短くするか、必要に応じて <code>proxy_read_timeout</code> を延ばします。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ sleep 1; curl -sS -o /dev/null -w "%{http_code}\n" http://localhost/
+504
+
+$ sudo tail -n 1 /var/log/nginx/error.log
+2026/12/05 21:49:45 [error] 817#817: *11 upstream timed out (110: Connection timed out) while reading response header from upstream, client: 127.0.0.1, server: localhost, request: "GET / HTTP/1.1", upstream: "http://127.0.0.1:3000/", host: "localhost"</code></pre>
+<ul>
+<li>Gunicorn や PHP-FPM などを UNIX ソケット（<code>unix:/run/...sock</code>）でつないでいて <code>Permission denied</code> が出る場合は、この環境では確認していません。公式ドキュメントの <a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass">proxy_pass の説明</a> と、ソケットの所有者・権限をご確認ください。</li>
+</ul>
+<h2>まとめ</h2>
+<p>nginx の 502 Bad Gateway は、転送先のアプリに接続できない、またはアプリから正しい応答が返らないときに出ます。まず <code>/var/log/nginx/error.log</code> の最後の行で <code>upstream:</code> の転送先とエラーの文言を確かめ、<code>ss -ltnp</code> でアプリの待ち受けポートと見比べてください。ポートの食い違いなら <code>proxy_pass</code> を直し、<code>nginx -t</code> で確認してから再読み込みすれば解決します。</p>
+<p>自宅や手元の環境ではなく、最初から nginx などの設定が済んだサーバーでサイトを公開したい場合は、レンタルサーバーを使う方法もあります。</p>
+<a href="https://px.a8.net/svt/ejp?a8mat=4BGGBN+SKUL6+CO4+61JSI" rel="nofollow">レンタルサーバー エックスサーバー</a>
+<img border="0" width="1" height="1" src="https://www15.a8.net/0.gif?a8mat=4BGGBN+SKUL6+CO4+61JSI" alt="">
+<h3>この手順の次に読む記事</h3>
+<ul>
+<li><a href="/g-0003/">Web制作を独学で進める順番：HTML・CSS・JavaScriptから公開まで</a></li>
+<li><a href="/h-0038/">Node.jsで Error: listen EADDRINUSE: address already in use が出たときの原因と直し方</a></li>
+</ul>
+<h2>出典・参考にした公式ドキュメント</h2>
+<ul>
+<li>nginx: Module ngx_http_proxy_module（proxy_pass・proxy_read_timeout）: <a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html">https://nginx.org/en/docs/http/ngx_http_proxy_module.html</a></li>
+<li>nginx: Beginner's Guide（設定の再読み込み）: <a href="https://nginx.org/en/docs/beginners_guide.html">https://nginx.org/en/docs/beginners_guide.html</a></li>
+<li>Ubuntu: Install and configure Nginx（sites-available・sites-enabled）: <a href="https://ubuntu.com/tutorials/install-and-configure-nginx">https://ubuntu.com/tutorials/install-and-configure-nginx</a></li>
+<li>Node.js: HTTP（server.listen）: <a href="https://nodejs.org/api/http.html">https://nodejs.org/api/http.html</a></li>
+</ul>
+<h2>関連記事</h2><ul class="cards"><li><a href="/g-0003/">Web制作を独学で進める順番：HTML・CSS・JavaScriptから公開まで（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-22</span></li><li><a href="/h-0038/">Node.jsで Error: listen EADDRINUSE: address already in use が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-24</span></li></ul>
+</main>
+<footer><a href="/p-contact/">お問い合わせについて</a><a href="/p-ad-privacy/">広告の表示とプライバシーポリシー</a><a href="/p-about/">運営者情報とこのサイトの作り方</a><div>© 2026 動かして確かめるプログラミング帳</div></footer>
+</body></html>
