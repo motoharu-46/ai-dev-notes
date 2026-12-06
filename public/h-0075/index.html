@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>nginx で 403 Forbidden が出たときの原因と直し方（13: Permission denied・directory index is forbidden）【実行して確認】 | 動かして確かめるプログラミング帳</title>
+<meta name="description" content="nginx で 403 Forbidden が出たときの原因と直し方を、Ubuntu 24.04・nginx 1.24.0で実際に実行して確認しました。権限と index ファイルの2パターンを実行ログつきで解説。">
+<link rel="canonical" href="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0075/">
+<meta property="og:title" content="nginx で 403 Forbidden が出たときの原因と直し方（13: Permission denied・directory index is forbidden）【実行して確認】"><meta property="og:description" content="nginx で 403 Forbidden が出たときの原因と直し方を、Ubuntu 24.04・nginx 1.24.0で実際に実行して確認しました。権限と index ファイルの2パターンを実行ログつきで解説。">
+<meta property="og:url" content="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0075/"><meta property="og:site_name" content="動かして確かめるプログラミング帳"><meta property="og:type" content="article">
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--line:#e3e3e8;--accent:#0b62d6;--soft:#f5f6f8}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececf0;--muted:#a1a1a8;--line:#333338;--accent:#6aa8ff;--soft:#202024}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.85 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+a{color:var(--accent)}header,main,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:20px;padding-bottom:12px;border-bottom:1px solid var(--line)}header a{color:var(--fg);text-decoration:none;font-weight:700}
+nav{font-size:14px;margin-top:6px}nav a{margin-right:12px;color:var(--muted)}
+h1{font-size:1.55rem;line-height:1.4;margin:24px 0 8px}h2{font-size:1.25rem;margin-top:2.2em;padding-bottom:4px;border-bottom:2px solid var(--line)}h3{font-size:1.08rem;margin-top:1.8em}
+.meta{color:var(--muted);font-size:13px}.pr-note{color:var(--muted);font-size:12px;margin:4px 0 0}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:1em 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{margin:1em 0;padding:8px 14px;border-left:4px solid var(--line);color:var(--muted)}
+.cards{list-style:none;padding:0}.cards li{padding:10px 0;border-bottom:1px solid var(--line)}.cards .meta{display:block}
+footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}footer a{color:var(--muted);margin-right:12px}
+img{max-width:100%;height:auto}
+.code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "nginx で 403 Forbidden が出たときの原因と直し方（13: Permission denied・directory index is forbidden）【実行して確認】", "datePublished": "2026-12-07", "dateModified": "2026-12-07", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0075/"}</script>
+</head><body>
+<header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
+<main>
+<h1>nginx で 403 Forbidden が出たときの原因と直し方（13: Permission denied・directory index is forbidden）【実行して確認】</h1>
+<p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
+<p class="meta">公開日 <time datetime="2026-12-07">2026-12-07</time>　更新日 <time datetime="2026-12-07">2026-12-07</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/hosting/">サーバー・公開</a></p>
+<p>この記事の手順は 2026年12月7日 に下記の環境で実際に実行して確認しました。</p>
+<h2>結論：nginx のワーカー（www-data）がファイルを読めないのが原因です。親ディレクトリに実行権（x）を付けます</h2>
+<p>nginx の 403 Forbidden は、多くの場合「nginx のワーカープロセスを動かしているユーザー（Ubuntu では <code>www-data</code>）が、公開したいファイルまでたどり着けない・読めない」ときに出ます。もう1つよくあるのが、ディレクトリに <code>index.html</code> がないケースです。<br>
+直し方は、<code>/var/log/nginx/error.log</code> の最後の行で原因の文言を確かめ、<code>namei -l</code> で公開ファイルまでの各ディレクトリの権限を見て、<code>x</code> が足りないディレクトリに <code>chmod o+x</code> を付けることです。<br>
+この環境では、権限が <code>drwxr-x---</code> の親ディレクトリに <code>chmod o+x</code> を付けたところ、403 が <code>HTTP/1.1 200 OK</code> に変わったことを確認しました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ chmod o+x /tmp/run-h-0075/home
+
+$ namei -l /tmp/run-h-0075/home/mysite/index.html
+f: /tmp/run-h-0075/home/mysite/index.html
+drwxr-xr-x root   root   /
+drwxrwxrwt root   root   tmp
+drwxr-xr-x ubuntu ubuntu run-h-0075
+drwxr-x--x ubuntu ubuntu home
+drwxr-xr-x ubuntu ubuntu mysite
+-rw-r--r-- ubuntu ubuntu index.html</code></pre>
+<h2>検証環境</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>項目</th><th>バージョン</th></tr></thead><tbody>
+<tr><td>OS</td><td>Ubuntu 24.04.5 LTS</td></tr>
+<tr><td>nginx</td><td>nginx/1.24.0 (Ubuntu)</td></tr>
+<tr><td>curl</td><td>curl 8.5.0</td></tr>
+</tbody></table></div>
+<p>お使いの環境（OS・バージョン）が違うと、出力やエラー文が少し変わることがあります。</p>
+<p>nginx は <code>apt</code> で入れた Ubuntu 標準のパッケージです。この実行環境では systemd が使えないため、起動は <code>sudo nginx</code>、再読み込みは <code>sudo nginx -s reload</code> で行いました。通常の Ubuntu サーバーでは <code>sudo systemctl reload nginx</code> でも同じです。また、この環境は IPv6 が無効で、既定のサイト（<code>sites-enabled/default</code>）が起動エラーになるため、事前に既定のサイトを無効にしています。ログの時刻は UTC です。</p>
+<h2>エラーの再現：ホームディレクトリの下に置いたサイトが 403 になる</h2>
+<p>自分のユーザーのホームディレクトリ（例: <code>/home/ubuntu/mysite</code>）にHTMLを置き、nginx の <code>root</code> にそのパスを書いて公開しようとすると、よく起きます。Ubuntu 24.04 では新しく作ったホームディレクトリの権限が <code>drwxr-x---</code>（750）なので、所有者とグループ以外のユーザーは中に入れません。</p>
+<p>この記事では、作業用ディレクトリの下の <code>home</code> をホームディレクトリに見立てて、同じ権限（750）にしています。nginx のサイト設定と、置いたファイルは次のとおりです。</p>
+<pre><code class="language-nginx">server {
+    listen 80;
+    server_name localhost;
+
+    root /tmp/run-h-0075/home/mysite;
+    index index.html;
+}</code></pre>
+<pre><code class="language-html">&lt;!doctype html&gt;
+&lt;html lang="ja"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;title&gt;mysite&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;&lt;h1&gt;Hello from nginx&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;</code></pre>
+<p>ファイル自体は誰でも読める <code>-rw-r--r--</code> ですが、親の <code>home</code> ディレクトリが <code>drwxr-x---</code> です。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ ls -ld home home/mysite home/mysite/index.html
+drwxr-x--- 3 ubuntu ubuntu 4096 Dec  6 21:49 home
+drwxr-xr-x 2 ubuntu ubuntu 4096 Dec  6 21:49 home/mysite
+-rw-r--r-- 1 ubuntu ubuntu  135 Dec  6 21:49 home/mysite/index.html</code></pre>
+<p>この設定を有効にして nginx を起動し、curl でアクセスすると、次のようになりました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ sudo nginx -t
+nginx: the configuration file /etc/nginx/nginx.conf syntax is ok
+nginx: configuration file /etc/nginx/nginx.conf test is successful
+
+$ sudo nginx
+
+$ curl -sS -i http://localhost/
+HTTP/1.1 403 Forbidden
+Server: nginx/1.24.0 (Ubuntu)
+Date: Sun, 06 Dec 2026 21:50:01 GMT
+Content-Type: text/html
+Content-Length: 162
+Connection: keep-alive
+
+&lt;html&gt;
+&lt;head&gt;&lt;title&gt;403 Forbidden&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;center&gt;&lt;h1&gt;403 Forbidden&lt;/h1&gt;&lt;/center&gt;
+&lt;hr&gt;&lt;center&gt;nginx/1.24.0 (Ubuntu)&lt;/center&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+<p><code>nginx -t</code> は成功していて、設定の文法には問題がありません。それでもブラウザや curl には 403 Forbidden が返ります。画面にはこれ以上の情報が出ないので、次に nginx のエラーログを見ます。</p>
+<h2>原因：ワーカープロセスのユーザー www-data が親ディレクトリに入れない</h2>
+<p>403 の理由は nginx のエラーログに出ます。最後の1行を見ます。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ sudo tail -n 1 /var/log/nginx/error.log
+2026/12/06 21:50:01 [error] 870#870: *1 "/tmp/run-h-0075/home/mysite/index.html" is forbidden (13: Permission denied), client: 127.0.0.1, server: localhost, request: "GET / HTTP/1.1", host: "localhost"</code></pre>
+<p><code>is forbidden (13: Permission denied)</code> は、OS の権限チェックで読み込みを断られたという意味です。では、nginx はどのユーザーとしてファイルを読んでいるのでしょうか。設定ファイルの <code>user</code> と、実際のプロセスを確かめます。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ grep -n "^user" /etc/nginx/nginx.conf
+1:user www-data;
+
+$ ps -o user=,cmd= -C nginx | grep process
+root     nginx: master process nginx
+www-data nginx: worker process
+www-data nginx: worker process
+www-data nginx: worker process
+www-data nginx: worker process</code></pre>
+<p>マスタープロセスは root ですが、リクエストを処理してファイルを読むワーカープロセスは <code>www-data</code> です。<code>sudo nginx</code> で起動しても、ファイルは root ではなく <code>www-data</code> の権限で読まれます。</p>
+<p>そこで、公開ファイルまでの道のりにある全ディレクトリの権限を <code>namei -l</code> で一度に表示し、<code>www-data</code> として実際に読めるかも試します。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ namei -l /tmp/run-h-0075/home/mysite/index.html
+f: /tmp/run-h-0075/home/mysite/index.html
+drwxr-xr-x root   root   /
+drwxrwxrwt root   root   tmp
+drwxr-xr-x ubuntu ubuntu run-h-0075
+drwxr-x--- ubuntu ubuntu home
+drwxr-xr-x ubuntu ubuntu mysite
+-rw-r--r-- ubuntu ubuntu index.html
+
+$ sudo -u www-data cat /tmp/run-h-0075/home/mysite/index.html
+cat: /tmp/run-h-0075/home/mysite/index.html: Permission denied</code></pre>
+<p><code>home</code> の行だけ、最後の3文字（その他のユーザーの権限）が <code>---</code> になっています。ディレクトリの中のファイルを開くには、そのディレクトリに「実行権（x）」が必要です。<code>www-data</code> は <code>home</code> の所有者でもグループでもないので、<code>home</code> の中に入れず、その先の <code>index.html</code> を開けませんでした。ファイル自体の権限が <code>-rw-r--r--</code> でも、途中のディレクトリが1つでも通れなければ 403 になります。</p>
+<h2>直し方：途中のディレクトリに実行権（o+x）を付ける</h2>
+<p><code>x</code> が足りないディレクトリに、その他のユーザー向けの実行権だけを付けます。<code>o+x</code> は「中に入ってファイルを開くこと」だけを許可し、ディレクトリの一覧（<code>r</code>）は許可しません。ホームディレクトリの中身を一覧で見せずに済むので、<code>chmod 755</code> や <code>chmod 777</code> より範囲が狭い直し方です。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ chmod o+x /tmp/run-h-0075/home
+
+$ namei -l /tmp/run-h-0075/home/mysite/index.html
+f: /tmp/run-h-0075/home/mysite/index.html
+drwxr-xr-x root   root   /
+drwxrwxrwt root   root   tmp
+drwxr-xr-x ubuntu ubuntu run-h-0075
+drwxr-x--x ubuntu ubuntu home
+drwxr-xr-x ubuntu ubuntu mysite
+-rw-r--r-- ubuntu ubuntu index.html
+
+$ sudo -u www-data cat /tmp/run-h-0075/home/mysite/index.html
+&lt;!doctype html&gt;
+&lt;html lang="ja"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;title&gt;mysite&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;&lt;h1&gt;Hello from nginx&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;
+
+$ curl -sS -i http://localhost/
+HTTP/1.1 200 OK
+Server: nginx/1.24.0 (Ubuntu)
+Date: Sun, 06 Dec 2026 21:50:02 GMT
+Content-Type: text/html
+Content-Length: 135
+Last-Modified: Sun, 06 Dec 2026 21:49:17 GMT
+Connection: keep-alive
+ETag: "6b15d85d-87"
+Accept-Ranges: bytes
+
+&lt;!doctype html&gt;
+&lt;html lang="ja"&gt;&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;title&gt;mysite&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;&lt;h1&gt;Hello from nginx&lt;/h1&gt;&lt;/body&gt;&lt;/html&gt;</code></pre>
+<p><code>home</code> が <code>drwxr-x--x</code> になり、<code>www-data</code> でファイルを読めるようになりました。nginx の再読み込みはしていませんが、curl の結果は <code>HTTP/1.1 200 OK</code> に変わっています。権限はリクエストのたびに確認されるので、権限の変更だけなら nginx の再起動は不要です。</p>
+<p>ホームディレクトリの権限を変えたくない場合は、公開用のファイルを <code>/var/www/</code> の下に置き、<code>root</code> をそこに変える方法もあります（Ubuntu の nginx パッケージは <code>/var/www/html</code> を既定の公開ディレクトリにしています）。</p>
+<h2>うまくいかないとき</h2>
+<p>親ディレクトリの権限を直しても 403 が出る場合は、error.log の文言で原因を見分けます。この環境で次のパターンを実行して確認しました。</p>
+<ul>
+<li><strong>ファイル自体が読めない（600 など）</strong>: <code>index.html</code> の権限が <code>-rw-------</code> だと、<code>open() ... failed (13: Permission denied)</code> で 403 になります。エディタやコピーの仕方によってはこの権限で作られることがあります。<code>chmod 644</code> で直ります。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ chmod 600 home/mysite/index.html
+
+$ curl -sS -o /dev/null -w "%{http_code}\n" http://localhost/
+403
+
+$ sudo tail -n 1 /var/log/nginx/error.log
+2026/12/06 21:50:02 [error] 873#873: *3 open() "/tmp/run-h-0075/home/mysite/index.html" failed (13: Permission denied), client: 127.0.0.1, server: localhost, request: "GET / HTTP/1.1", host: "localhost"
+
+$ chmod 644 home/mysite/index.html
+
+$ curl -sS -o /dev/null -w "%{http_code}\n" http://localhost/
+200</code></pre>
+<ul>
+<li><strong>index ファイルがない</strong>: <code>/</code> にアクセスしたとき、nginx は <code>index</code> に書いたファイル名（ここでは <code>index.html</code>）を探します。見つからず、ディレクトリの一覧表示（<code>autoindex</code>）も既定のオフのままだと、<code>directory index of ... is forbidden</code> で 403 になります。この場合は権限ではなく、ファイル名が <code>index</code> の設定と合っているかを確認します。ここでは <code>top.html</code> に名前を変えて再現し、<code>index.html</code> に戻すと 200 になりました。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ mv home/mysite/index.html home/mysite/top.html
+
+$ curl -sS -o /dev/null -w "%{http_code}\n" http://localhost/
+403
+
+$ sudo tail -n 1 /var/log/nginx/error.log
+2026/12/06 21:50:02 [error] 870#870: *5 directory index of "/tmp/run-h-0075/home/mysite/" is forbidden, client: 127.0.0.1, server: localhost, request: "GET / HTTP/1.1", host: "localhost"
+
+$ mv home/mysite/top.html home/mysite/index.html
+
+$ curl -sS -o /dev/null -w "%{http_code}\n" http://localhost/
+200</code></pre>
+<ul>
+<li><strong>403 ではなく 404 になる（try_files を使っている場合）</strong>: Ubuntu の既定のサイト設定と同じく <code>location / { try_files $uri $uri/ =404; }</code> を書いていると、親ディレクトリの権限不足は 403 ではなく 404 Not Found になりました。error.log には <code>[crit]</code> で <code>stat() ... failed (13: Permission denied)</code> と出ます。404 でもこの文言が出ていれば、原因と直し方は 403 のときと同じです。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ chmod o-x /tmp/run-h-0075/home
+
+$ sleep 1; curl -sS -o /dev/null -w "%{http_code}\n" http://localhost/
+404
+
+$ sudo tail -n 1 /var/log/nginx/error.log
+2026/12/06 21:50:03 [crit] 908#908: *7 stat() "/tmp/run-h-0075/home/mysite/" failed (13: Permission denied), client: 127.0.0.1, server: localhost, request: "GET / HTTP/1.1", host: "localhost"
+
+$ chmod o+x /tmp/run-h-0075/home
+
+$ curl -sS -o /dev/null -w "%{http_code}\n" http://localhost/
+200</code></pre>
+<ul>
+<li>設定ファイルに <code>deny all;</code> などのアクセス制限を書いている場合や、SELinux が有効なディストリビューション（Rocky Linux など）での 403 は、この環境では確認していません。公式ドキュメントの <a href="https://nginx.org/en/docs/http/ngx_http_core_module.html">ngx_http_core_module</a> の <code>root</code>・<code>location</code> の説明と、お使いのOSのドキュメントをご確認ください。</li>
+</ul>
+<h2>まとめ</h2>
+<p>nginx の 403 Forbidden は、ワーカープロセスのユーザー（Ubuntu では <code>www-data</code>）が公開ファイルを読めないか、ディレクトリに index ファイルがないときに出ます。まず <code>/var/log/nginx/error.log</code> の最後の行で <code>Permission denied</code> か <code>directory index of ... is forbidden</code> かを確かめてください。権限が原因なら <code>namei -l</code> で途中のディレクトリを確認し、<code>x</code> が足りないディレクトリに <code>chmod o+x</code> を付ければ解決します。</p>
+<p>サーバーの権限やユーザーの設定を自分で管理せずにサイトを公開したい場合は、公開用のディレクトリがあらかじめ用意されたレンタルサーバーを使う方法もあります。</p>
+<a href="https://px.a8.net/svt/ejp?a8mat=4BGGBN+SKUL6+CO4+61JSI" rel="nofollow">レンタルサーバー エックスサーバー</a>
+<img border="0" width="1" height="1" src="https://www15.a8.net/0.gif?a8mat=4BGGBN+SKUL6+CO4+61JSI" alt="">
+<h3>この手順の次に読む記事</h3>
+<ul>
+<li><a href="/g-0003/">Web制作を独学で進める順番：HTML・CSS・JavaScriptから公開まで</a></li>
+<li><a href="/h-0074/">nginx で 502 Bad Gateway が出たときの原因と直し方</a></li>
+</ul>
+<h2>出典・参考にした公式ドキュメント</h2>
+<ul>
+<li>nginx: Module ngx_http_core_module（root・location・try_files）: <a href="https://nginx.org/en/docs/http/ngx_http_core_module.html">https://nginx.org/en/docs/http/ngx_http_core_module.html</a></li>
+<li>nginx: Module ngx_http_index_module（index）: <a href="https://nginx.org/en/docs/http/ngx_http_index_module.html">https://nginx.org/en/docs/http/ngx_http_index_module.html</a></li>
+<li>nginx: Module ngx_http_autoindex_module（autoindex）: <a href="https://nginx.org/en/docs/http/ngx_http_autoindex_module.html">https://nginx.org/en/docs/http/ngx_http_autoindex_module.html</a></li>
+<li>Ubuntu: Install and configure Nginx（/var/www/html・sites-available）: <a href="https://ubuntu.com/tutorials/install-and-configure-nginx">https://ubuntu.com/tutorials/install-and-configure-nginx</a></li>
+</ul>
+<h2>関連記事</h2><ul class="cards"><li><a href="/g-0003/">Web制作を独学で進める順番：HTML・CSS・JavaScriptから公開まで（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-22</span></li><li><a href="/h-0074/">nginx で 502 Bad Gateway が出たときの原因と直し方（connect() failed (111: Connection refused)）【実行して確認】</a><span class="meta">更新日 2026-12-06</span></li></ul>
+</main>
+<footer><a href="/p-contact/">お問い合わせについて</a><a href="/p-ad-privacy/">広告の表示とプライバシーポリシー</a><a href="/p-about/">運営者情報とこのサイトの作り方</a><div>© 2026 動かして確かめるプログラミング帳</div></footer>
+</body></html>
