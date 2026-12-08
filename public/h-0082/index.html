@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIが書いた正規表現をPythonでテストして確かめる方法（pytest・re.fullmatch・全角数字の落とし穴）【実行して確認】 | 動かして確かめるプログラミング帳</title>
+<meta name="description" content="AIが書いた正規表現を pytest で確かめ、re.match の部分一致と全角数字の問題を直す手順を、Ubuntu 24.04・Python 3.13.18で実際に実行して確認しました。実行ログつき。">
+<link rel="canonical" href="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0082/">
+<meta property="og:title" content="AIが書いた正規表現をPythonでテストして確かめる方法（pytest・re.fullmatch・全角数字の落とし穴）【実行して確認】"><meta property="og:description" content="AIが書いた正規表現を pytest で確かめ、re.match の部分一致と全角数字の問題を直す手順を、Ubuntu 24.04・Python 3.13.18で実際に実行して確認しました。実行ログつき。">
+<meta property="og:url" content="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0082/"><meta property="og:site_name" content="動かして確かめるプログラミング帳"><meta property="og:type" content="article">
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--line:#e3e3e8;--accent:#0b62d6;--soft:#f5f6f8}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececf0;--muted:#a1a1a8;--line:#333338;--accent:#6aa8ff;--soft:#202024}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.85 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+a{color:var(--accent)}header,main,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:20px;padding-bottom:12px;border-bottom:1px solid var(--line)}header a{color:var(--fg);text-decoration:none;font-weight:700}
+nav{font-size:14px;margin-top:6px}nav a{margin-right:12px;color:var(--muted)}
+h1{font-size:1.55rem;line-height:1.4;margin:24px 0 8px}h2{font-size:1.25rem;margin-top:2.2em;padding-bottom:4px;border-bottom:2px solid var(--line)}h3{font-size:1.08rem;margin-top:1.8em}
+.meta{color:var(--muted);font-size:13px}.pr-note{color:var(--muted);font-size:12px;margin:4px 0 0}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:1em 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{margin:1em 0;padding:8px 14px;border-left:4px solid var(--line);color:var(--muted)}
+.cards{list-style:none;padding:0}.cards li{padding:10px 0;border-bottom:1px solid var(--line)}.cards .meta{display:block}
+footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}footer a{color:var(--muted);margin-right:12px}
+img{max-width:100%;height:auto}
+.code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "AIが書いた正規表現をPythonでテストして確かめる方法（pytest・re.fullmatch・全角数字の落とし穴）【実行して確認】", "datePublished": "2026-12-09", "dateModified": "2026-12-09", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0082/"}</script>
+</head><body>
+<header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
+<main>
+<h1>AIが書いた正規表現をPythonでテストして確かめる方法（pytest・re.fullmatch・全角数字の落とし穴）【実行して確認】</h1>
+<p class="meta">公開日 <time datetime="2026-12-09">2026-12-09</time>　更新日 <time datetime="2026-12-09">2026-12-09</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/genai/">生成AI</a></p>
+<p>生成AIに「郵便番号かどうかを判定する正規表現を書いて」と頼むと、それらしいコードがすぐに出てきます。試しに正しい値を1つ入れると True が返るので、そのまま使いたくなりますが、間違った値まで通してしまう正規表現が混ざっていることがあります。この記事では、AIが書いた正規表現を pytest のテストで確かめる方法と、テストで見つかった「桁の多い値が通る」「全角数字が通る」問題の直し方を、実行ログつきで説明します。</p>
+<p>この記事の手順は 2026年12月9日 に下記の環境で実際に実行して確認しました。</p>
+<h2>結論：正しい値と間違った値の両方をテストに並べ、re.fullmatch と [0-9] で書き直します</h2>
+<p>AIが書いた正規表現は、正しい値が通るかだけでなく、通してはいけない値が落ちるかを pytest のテストで確かめます。<br>
+この環境では、AIが書いた想定の <code>re.match(r&quot;\d{3}-\d{4}&quot;)</code> が「123-45678」や全角の「１２３-４５６７」まで通してしまいました。<code>re.fullmatch</code> で文字列全体を照合し、<code>\d</code> を <code>[0-9]</code> に変えると直ります。<br>
+直したあとは、9件のテストがすべて通ることを確認しました。</p>
+<pre><code class="language-python">ZIP_PATTERN = re.compile(r"[0-9]{3}-[0-9]{4}")
+
+
+def is_zip_code(text):
+    return ZIP_PATTERN.fullmatch(text) is not None</code></pre>
+<h2>検証環境</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>項目</th><th>バージョン</th></tr></thead><tbody>
+<tr><td>OS</td><td>Ubuntu 24.04.5 LTS</td></tr>
+<tr><td>python</td><td>Python 3.13.18</td></tr>
+<tr><td>pip</td><td>pip 26.2.2</td></tr>
+<tr><td>pytest</td><td>pytest 9.2.0</td></tr>
+</tbody></table></div>
+<p>お使いの環境（OS・バージョン）が違うと、出力やエラー文が少し変わることがあります。仮想環境（venv）を作り、その中に pytest を入れて実行しています。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ python3 -m venv .venv
+
+$ . .venv/bin/activate &amp;&amp; pip --version
+pip 26.2.2 from /tmp/run-h-0082/.venv/lib/python3.13/site-packages/pip (python 3.13)
+
+$ . .venv/bin/activate &amp;&amp; pip install pytest | tail -n 1
+Successfully installed iniconfig-2.3.1 packaging-26.4 pluggy-1.7.0 pygments-2.21.0 pytest-9.2.0</code></pre>
+<h2>問題の再現：AIが書いた正規表現は、正しい値1つでは問題が見えない</h2>
+<p>AIに「日本の郵便番号（123-4567 の形）かどうかを判定する関数」を頼んだところ、次のコードが出てきた、という想定で再現しました。</p>
+<pre><code class="language-python">import re
+
+ZIP_PATTERN = re.compile(r"\d{3}-\d{4}")
+
+
+def is_zip_code(text):
+    return ZIP_PATTERN.match(text) is not None</code></pre>
+<p>正しい郵便番号を1つ入れると、期待どおり True になりました。ここで確認をやめると、問題に気づけません。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ . .venv/bin/activate &amp;&amp; python -c "from zip_check import is_zip_code; print(is_zip_code(\"123-4567\"))"
+True</code></pre>
+<p>そこで、通ってほしい値（test_valid）と、通ってほしくない値（test_invalid）を並べたテストを書きました。<code>pytest.mark.parametrize</code> を使うと、1つのテスト関数に値をまとめて渡せます。間違った値の側には、桁が多い・後ろに余計な文字がある・全角数字・末尾に改行がある、といった「AIが考慮し忘れやすい値」を入れています。</p>
+<pre><code class="language-python">import pytest
+from zip_check import is_zip_code
+
+
+@pytest.mark.parametrize("text", ["123-4567", "000-0000"])
+def test_valid(text):
+    assert is_zip_code(text)
+
+
+@pytest.mark.parametrize("text", [
+    "1234567",
+    "12-34567",
+    "123-45678",
+    "123-4567abc",
+    "１２３-４５６７",
+    "123-4567\n",
+    "",
+])
+def test_invalid(text):
+    assert not is_zip_code(text)</code></pre>
+<p>実行すると、9件中4件が失敗しました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ . .venv/bin/activate &amp;&amp; pytest -q --tb=no test_zip_check.py
+....FFFF.                                                                [100%]
+=========================== short test summary info ============================
+FAILED test_zip_check.py::test_invalid[123-45678] - AssertionError: assert no...
+FAILED test_zip_check.py::test_invalid[123-4567abc] - AssertionError: assert ...
+FAILED test_zip_check.py::test_invalid[\uff11\uff12\uff13-\uff14\uff15\uff16\uff17]
+FAILED test_zip_check.py::test_invalid[123-4567\n] - AssertionError: assert n...
+4 failed, 5 passed in 0.02s</code></pre>
+<p><code>FAILED</code> の行の <code>[ ]</code> の中が、失敗した値です。<code>\uff11</code> などは全角数字「１２３-４５６７」をエスケープ表記したものです。<code>--tb=no</code> は失敗の詳しい表示を省くオプションで、どの値で失敗したかだけを一覧で見たいときに使えます。</p>
+<h2>原因：re.match は先頭だけを見ていて、\d は全角数字にも一致する</h2>
+<p>失敗の原因は2つありました。</p>
+<p>1つ目は、<code>re.match</code> が<strong>文字列の先頭から照合するだけで、最後まで一致しているかは見ない</strong>ことです。「123-45678」に対して実行すると、先頭の8文字「123-4567」だけで一致したことが <code>span=(0, 8)</code> から分かります。文字列全体で照合する <code>re.fullmatch</code> では、一致しない（None）になりました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ . .venv/bin/activate &amp;&amp; python -c "import re; print(re.match(r\"\d{3}-\d{4}\", \"123-45678\"))"
+&lt;re.Match object; span=(0, 8), match='123-4567'&gt;
+
+$ . .venv/bin/activate &amp;&amp; python -c "import re; print(re.fullmatch(r\"\d{3}-\d{4}\", \"123-45678\"))"
+None</code></pre>
+<p>2つ目は、Python の文字列（str）の正規表現では、<strong><code>\d</code> が半角の 0〜9 だけでなく、Unicode で数字とされる文字すべてに一致する</strong>ことです。全角の「１」を <code>unicodedata</code> で調べると、名前は FULLWIDTH DIGIT ONE で、数値としては 1 を持つ文字でした。そのため <code>\d</code> に一致します。一方、<code>[0-9]</code> と書くか、<code>re.ASCII</code> フラグを付けると、全角の「１」には一致しなくなりました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ . .venv/bin/activate &amp;&amp; python -c "import re, unicodedata; c = \"１\"; print(re.fullmatch(r\"\d\", c), unicodedata.name(c), unicodedata.decimal(c))"
+&lt;re.Match object; span=(0, 1), match='１'&gt; FULLWIDTH DIGIT ONE 1
+
+$ . .venv/bin/activate &amp;&amp; python -c "import re; print(re.fullmatch(r\"[0-9]\", \"１\"), re.fullmatch(r\"\d\", \"１\", re.ASCII))"
+None None</code></pre>
+<p>AIが書く正規表現は、ほかの言語（JavaScript など）で <code>\d</code> が半角数字だけを指す前提で書かれていることがあります。Python に持ってくると意味が変わるので、全角文字が入りうる入力（フォームやExcelから来た文字列など）では特に注意が必要です。</p>
+<h2>直し方：re.fullmatch で全体を照合し、\d を [0-9] に変える</h2>
+<p><code>match</code> を <code>fullmatch</code> に、<code>\d</code> を <code>[0-9]</code> に変えました。全角数字も受け付けたい場合は、照合の前に <code>unicodedata.normalize(&quot;NFKC&quot;, text)</code> などで半角にそろえる方法もありますが、ここでは「半角だけを正しい形とする」仕様にしています。</p>
+<pre><code class="language-python">import re
+
+ZIP_PATTERN = re.compile(r"[0-9]{3}-[0-9]{4}")
+
+
+def is_zip_code(text):
+    return ZIP_PATTERN.fullmatch(text) is not None</code></pre>
+<p>同じテストをもう一度実行すると、9件すべて通りました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ . .venv/bin/activate &amp;&amp; pytest -q --tb=no test_zip_check.py
+.........                                                                [100%]
+9 passed in 0.01s</code></pre>
+<p>テストファイルを残しておけば、あとでAIに正規表現を書き直してもらったときも、同じコマンド1つで確かめ直せます。</p>
+<h2>うまくいかないとき</h2>
+<ul>
+<li><strong>末尾に <code>$</code> を付けたのに、改行つきの値が通る</strong>: <code>fullmatch</code> の代わりに <code>re.match</code> と <code>$</code> で直そうとすると、<code>$</code> は「末尾の改行の直前」にも一致するため、「123-4567\n」が通ってしまいました。<code>fullmatch</code>（または <code>\Z</code>）を使うと通りません。ファイルから1行ずつ読んだ値には改行が残っていることがあるので、テストに改行つきの値を入れておくと気づけます。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ . .venv/bin/activate &amp;&amp; python -c "import re; print(re.match(r\"[0-9]{3}-[0-9]{4}$\", \"123-4567\n\"))"
+&lt;re.Match object; span=(0, 8), match='123-4567'&gt;
+
+$ . .venv/bin/activate &amp;&amp; python -c "import re; print(re.fullmatch(r\"[0-9]{3}-[0-9]{4}\", \"123-4567\n\"))"
+None</code></pre>
+<ul>
+<li><strong><code>SyntaxWarning: invalid escape sequence &#x27;\d&#x27;</code> が出る</strong>: パターンの前に <code>r</code> がない、普通の文字列で書かれているときに出ます。この環境では警告が出たうえで照合は動いたため、見落としやすい点です。公式ドキュメントでは、将来は警告ではなくエラーになる予定とされています。正規表現は <code>r&quot;...&quot;</code> の raw 文字列で書いてください。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat bad_raw.py
+import re
+
+ZIP_PATTERN = re.compile("\d{3}-\d{4}")
+print(ZIP_PATTERN.fullmatch("123-4567"))
+
+$ . .venv/bin/activate &amp;&amp; python bad_raw.py
+/tmp/run-h-0082/bad_raw.py:3: SyntaxWarning: invalid escape sequence '\d'
+  ZIP_PATTERN = re.compile("\d{3}-\d{4}")
+&lt;re.Match object; span=(0, 8), match='123-4567'&gt;</code></pre>
+<ul>
+<li><code>pytest</code> を実行して <code>ModuleNotFoundError</code> になる場合は、仮想環境を有効にしてから pytest を入れたかを確かめてください。詳しくは <a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）</a> をご覧ください。</li>
+<li>正規表現の書き方そのもの（グループ・先読みなど）は、Python 公式ドキュメントの「正規表現 HOWTO」が参考になります。</li>
+</ul>
+<h2>まとめ</h2>
+<p>AIが書いた正規表現は、正しい値を1つ試すだけでは問題が見えません。通してはいけない値（桁違い・余計な文字・全角数字・改行つき）を pytest のテストに並べて実行すると、この環境では4件の取りこぼしが見つかりました。<code>re.match</code> を <code>re.fullmatch</code> に、<code>\d</code> を <code>[0-9]</code> に変えると、すべてのテストが通りました。</p>
+<h3>この手順の次に読む記事</h3>
+<ul>
+<li><a href="/g-0002/">AI時代にプログラミングを独学するなら何から始めるか（実行して確認した手順つき）</a></li>
+<li><a href="/h-0081/">AIが書いたコードの存在しないパッケージを見分ける方法（No matching distribution found の確認手順）</a></li>
+<li><a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）</a></li>
+<li><a href="/h-0004/">Pythonで SyntaxError: invalid non-printable character U+3000 が出たときの原因と直し方（全角スペース）</a></li>
+</ul>
+<h2>出典・参考にした公式ドキュメント</h2>
+<ul>
+<li>re --- 正規表現操作（Python 公式ドキュメント）: <a href="https://docs.python.org/3/library/re.html">https://docs.python.org/3/library/re.html</a></li>
+<li>正規表現 HOWTO（Python 公式ドキュメント）: <a href="https://docs.python.org/3/howto/regex.html">https://docs.python.org/3/howto/regex.html</a></li>
+<li>字句解析・文字列リテラル（Python 公式ドキュメント）: <a href="https://docs.python.org/3/reference/lexical_analysis.html">https://docs.python.org/3/reference/lexical_analysis.html</a></li>
+<li>pytest（PyPI）: <a href="https://pypi.org/project/pytest/">https://pypi.org/project/pytest/</a></li>
+</ul>
+<h2>関連記事</h2><ul class="cards"><li><a href="/g-0002/">AI時代にプログラミングを独学するなら何から始めるか（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-23</span></li><li><a href="/h-0081/">AIが書いたコードの存在しないパッケージを見分ける方法（No matching distribution found の確認手順）【実行して確認】</a><span class="meta">更新日 2026-12-08</span></li><li><a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）【実行して確認】</a><span class="meta">更新日 2026-11-18</span></li><li><a href="/h-0004/">Pythonで SyntaxError: invalid non-printable character U+3000 が出たときの原因と直し方（全角スペース）【実行して確認】</a><span class="meta">更新日 2026-11-18</span></li></ul>
+</main>
+<footer><a href="/p-contact/">お問い合わせについて</a><a href="/p-ad-privacy/">広告の表示とプライバシーポリシー</a><a href="/p-about/">運営者情報とこのサイトの作り方</a><div>© 2026 動かして確かめるプログラミング帳</div></footer>
+</body></html>
