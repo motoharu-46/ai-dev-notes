@@ -2,9 +2,9 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>git pull で fatal: refusing to merge unrelated histories が出たときの原因と直し方【実行して確認】 | 動かして確かめるプログラミング帳</title>
-<meta name="description" content="GitHubで作ったリポジトリにpullすると出る refusing to merge unrelated histories の原因と直し方を、Git 2.43で実際に実行して確認しました。">
+<meta name="description" content="refusing to merge unrelated histories の原因の確かめ方と直し方、README.md の衝突（add/add）の解消を、Ubuntu 24.04・Git 2.43で実行して確認しました。">
 <link rel="canonical" href="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0904/">
-<meta property="og:title" content="git pull で fatal: refusing to merge unrelated histories が出たときの原因と直し方【実行して確認】"><meta property="og:description" content="GitHubで作ったリポジトリにpullすると出る refusing to merge unrelated histories の原因と直し方を、Git 2.43で実際に実行して確認しました。">
+<meta property="og:title" content="git pull で fatal: refusing to merge unrelated histories が出たときの原因と直し方【実行して確認】"><meta property="og:description" content="refusing to merge unrelated histories の原因の確かめ方と直し方、README.md の衝突（add/add）の解消を、Ubuntu 24.04・Git 2.43で実行して確認しました。">
 <meta property="og:url" content="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0904/"><meta property="og:site_name" content="動かして確かめるプログラミング帳"><meta property="og:type" content="article">
 <style>
 :root{--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--line:#e3e3e8;--accent:#0b62d6;--soft:#f5f6f8}
@@ -22,15 +22,16 @@ footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid
 img{max-width:100%;height:auto}
 .code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
-</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "git pull で fatal: refusing to merge unrelated histories が出たときの原因と直し方【実行して確認】", "datePublished": "2026-11-07", "dateModified": "2026-11-07", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0904/"}</script>
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "git pull で fatal: refusing to merge unrelated histories が出たときの原因と直し方【実行して確認】", "datePublished": "2026-11-07", "dateModified": "2026-12-10", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0904/"}</script>
 </head><body>
 <header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
 <main>
 <h1>git pull で fatal: refusing to merge unrelated histories が出たときの原因と直し方【実行して確認】</h1>
-<p class="meta">公開日 <time datetime="2026-11-07">2026-11-07</time>　更新日 <time datetime="2026-11-07">2026-11-07</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/devenv/">Git・開発環境</a></p>
-<p>この記事の手順は 2026年11月6日 に下記の環境で実際に実行して確認しました。</p>
+<p class="meta">公開日 <time datetime="2026-11-07">2026-11-07</time>　更新日 <time datetime="2026-12-10">2026-12-10</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/devenv/">Git・開発環境</a></p>
+<p>手元のパソコンで作ったプロジェクトを、READMEつきで新しく作ったGitHubのリポジトリにつないで <code>git pull</code> したら、<code>fatal: refusing to merge unrelated histories</code> と出て止まってしまった人向けの記事です。このエラーが出る理由をコマンドで確かめる方法と、<code>--allow-unrelated-histories</code> で2つの履歴をまとめる手順、そのとき README.md が衝突（CONFLICT）した場合の直し方まで、実行ログつきで説明します。</p>
+<p>この記事の手順は 2026年12月10日 に下記の環境で実際に実行して確認しました。</p>
 <h2>結論：共通の祖先がない2つの履歴を、Gitが自動では合わせないためです</h2>
-<p>手元で作ったリポジトリを、READMEつきで作ったGitHubのリポジトリにつなぐと、<code>git pull</code> で <code>fatal: refusing to merge unrelated histories</code> が出ることがあります。手元とGitHubの履歴に共通のコミットがないため、Gitが合わせるのを止めています。この環境では、<code>--allow-unrelated-histories</code> を付けて pull したところ、2つの履歴がマージされました。</p>
+<p>手元とGitHubの履歴に共通のコミットがないため、Gitが合わせるのを止めています。つなぐ先が正しいことを確かめてから <code>--allow-unrelated-histories</code> を付けて pull すると、この環境では2つの履歴がマージされました。</p>
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ git pull --no-rebase origin main --allow-unrelated-histories
 From ../remote
@@ -50,7 +51,7 @@ Merge made by the 'ort' strategy.
 <p>手元で新しくリポジトリを作り、最初のコミットをしました。</p>
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ mkdir myapp &amp;&amp; cd myapp &amp;&amp; git init -q &amp;&amp; echo "print(\"hello\")" &gt; app.py &amp;&amp; git add app.py &amp;&amp; git commit -q -m "first commit" &amp;&amp; git log --oneline
-cb5c153 first commit</code></pre>
+9a47b57 first commit</code></pre>
 <p>リモートを登録して pull すると、まず次のメッセージで止まりました。</p>
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ git remote add origin ../remote.git
@@ -79,7 +80,20 @@ From ../remote
  * branch            main       -&gt; FETCH_HEAD
 fatal: refusing to merge unrelated histories</code></pre>
 <h2>原因：2つの履歴に共通のコミットがない</h2>
-<p>ふつうのマージは、2つのブランチが分かれる前の共通のコミットを起点に、変更を合わせます。今回は、手元の <code>first commit</code> とリモートの <code>Initial commit</code> がそれぞれ別に作られたため、共通の起点がありません。Gitの公式ドキュメントでは、このような関係のない履歴のマージは既定で拒否され、<code>--allow-unrelated-histories</code> を付けたときだけ許可されると説明されています。別のプロジェクトを間違って混ぜてしまう事故を防ぐためです。</p>
+<p>ふつうのマージは、2つのブランチが分かれる前の共通のコミット（マージベース）を起点に、変更を合わせます。今回は、手元の <code>first commit</code> とリモートの <code>Initial commit</code> がそれぞれ別に作られたため、共通の起点がありません。Gitの公式ドキュメントでは、このような関係のない履歴のマージは既定で拒否され、<code>--allow-unrelated-histories</code> を付けたときだけ許可されると説明されています。別のプロジェクトを間違って混ぜてしまう事故を防ぐためです。</p>
+<p>本当に共通のコミットがないかは、コマンドで確かめられます。<code>git merge-base</code> は2つのブランチの共通の祖先を表示するコマンドで、見つからないと何も表示せずに終了コード1で終わります。<code>git rev-list --max-parents=0</code> は、親を持たない最初のコミット（ルートコミット）を表示します。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ git merge-base HEAD origin/main; echo "exit code: $?"
+exit code: 1
+
+$ git rev-list --max-parents=0 HEAD origin/main
+9a47b5773739743c683a5d310b32425e9d10ae51
+57d8eaef9e4f6562a4dbf2ef19b342622484bcb2
+
+$ git log --oneline --graph --all
+* 9a47b57 first commit
+* 57d8eae Initial commit</code></pre>
+<p>共通の祖先がなく、最初のコミットが2つあることが分かります。<code>git log --graph --all</code> でも、2つのコミットが線でつながっていません。</p>
 <h2>直し方：--allow-unrelated-histories を付けて pull する</h2>
 <p>つなぎたいリモートが正しいことを確かめてから、<code>--allow-unrelated-histories</code> を付けて pull しました。</p>
 <div class="code-label">実行ログ</div>
@@ -90,34 +104,80 @@ Merge made by the 'ort' strategy.
  README.md | 1 +
  1 file changed, 1 insertion(+)
  create mode 100644 README.md</code></pre>
-<p>手元のファイルとリモートのREADMEが、両方そろいました。履歴を見ると、2つのコミットがマージコミットでつながっています。</p>
+<p>手元のファイルとリモートのREADMEが、両方そろいました。履歴を見ると、2つのコミットがマージコミットでつながり、<code>git merge-base</code> もリモートの <code>Initial commit</code> を共通の祖先として表示するようになりました。</p>
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ ls
 README.md
 app.py
 
 $ git log --oneline --graph
-*   0c7ed63 Merge branch 'main' of ../remote
+*   1f05a95 Merge branch 'main' of ../remote
 |\  
-| * 4c21aa3 Initial commit
-* cb5c153 first commit</code></pre>
+| * 57d8eae Initial commit
+* 9a47b57 first commit
+
+$ git merge-base HEAD origin/main
+57d8eaef9e4f6562a4dbf2ef19b342622484bcb2</code></pre>
 <p>この後は、ふつうに <code>git push origin main</code> でリモートに送れます。</p>
 <h2>うまくいかないとき</h2>
+<h3>手元にも README.md があり、CONFLICT (add/add) になった</h3>
+<p>手元とGitHubの両方に同じ名前のファイルがあると、<code>--allow-unrelated-histories</code> を付けても自動ではマージされません。手元にも README.md を作った別のリポジトリで試したところ、次のように止まりました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ git pull --no-rebase origin main --allow-unrelated-histories
+From ../remote
+ * branch            main       -&gt; FETCH_HEAD
+ * [new branch]      main       -&gt; origin/main
+Auto-merging README.md
+CONFLICT (add/add): Merge conflict in README.md
+Automatic merge failed; fix conflicts and then commit the result.
+
+$ git status --short
+AA README.md
+
+$ cat README.md
+&lt;&lt;&lt;&lt;&lt;&lt;&lt; HEAD
+# myapp (local)
+=======
+# myapp
+&gt;&gt;&gt;&gt;&gt;&gt;&gt; 57d8eaef9e4f6562a4dbf2ef19b342622484bcb2</code></pre>
+<p><code>AA</code> は「両方で追加されたファイルが衝突している」という意味です。`<<<<<<< HEAD` から `=======` までが手元、`>&gt;&gt;&gt;&gt;&gt;&gt;<code> までがリモートの内容です。残したい内容に書き直して印を消し、</code>git add` してからコミットすると、マージが完了しました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ printf "# myapp\n\nlocal README と GitHub の README をまとめた\n" &gt; README.md &amp;&amp; cat README.md
+# myapp
+
+local README と GitHub の README をまとめた
+
+$ git add README.md &amp;&amp; git commit -q --no-edit &amp;&amp; git log --oneline --graph
+*   c7d089c Merge branch 'main' of ../remote
+|\  
+| * 57d8eae Initial commit
+* 466d0d2 first commit
+
+$ git status --short</code></pre>
+<p>最後の <code>git status --short</code> が何も表示しなければ、衝突は残っていません。衝突の直し方は、下の「この手順の次に読む記事」にある git merge の記事でも詳しく説明しています。</p>
+<h3>そのほかの注意</h3>
 <ul>
-<li>手元とリモートに同じ名前のファイル（例: どちらにも README.md がある）があると、マージのときに衝突（コンフリクト）します。この記事の環境ではファイル名が重ならなかったため、衝突の解消は実行して確かめていません。手順は Git の公式ドキュメント（git-merge の「HOW TO RESOLVE CONFLICTS」）をご確認ください。</li>
 <li>つなぐ先のリポジトリを間違えていると、関係のないプロジェクトが混ざります。<code>git remote -v</code> で登録したURLを確かめてから実行してください。</li>
 <li>pull のたびに <code>--no-rebase</code> を付けるのが手間な場合は、最初のエラーの hint にあるとおり、<code>git config pull.rebase false</code> で「pull はマージで合わせる」を既定にできます。この記事では設定を変えず、コマンドごとに指定して実行しました。</li>
 <li>リベースで合わせたい場合（<code>--rebase</code>）は、関係のない履歴どうしでどう動くかをこの記事では確かめていません。迷ったら、この記事と同じマージの方法をおすすめします。</li>
 <li>次から GitHub でリポジトリを作るときは、READMEなどを追加せずに空のまま作ると、この状況になりません。</li>
 </ul>
 <h2>まとめ</h2>
-<p><code>fatal: refusing to merge unrelated histories</code> は、共通のコミットがない2つの履歴をGitが自動で合わせないためのエラーです。つなぐ先が正しいことを確かめてから <code>git pull --no-rebase origin main --allow-unrelated-histories</code> を実行すると、この環境では2つの履歴がマージされました。</p>
+<p><code>fatal: refusing to merge unrelated histories</code> は、共通のコミットがない2つの履歴をGitが自動で合わせないためのエラーです。<code>git merge-base</code> で共通の祖先がないことを確かめ、つなぐ先が正しければ <code>git pull --no-rebase origin main --allow-unrelated-histories</code> でマージできました。README.md などが衝突したら、内容をまとめてから <code>git add</code> とコミットで完了します。</p>
+<h3>この手順の次に読む記事</h3>
+<ul>
+<li><a href="/g-0004/">プログラミングのエラーを自力で解決する調べ方の順番（実行して確認した手順つき）</a></li>
+<li><a href="/h-0050/">git merge で CONFLICT (content): Merge conflict in が出たときの解消手順</a></li>
+<li>[git push で ! [rejected] main -&gt; main (non-fast-forward) が出たときの原因と直し方](/h-0048/)</li>
+<li><a href="/h-0052/">git で fatal: not a git repository (or any of the parent directories): .git が出たときの原因と直し方</a></li>
+</ul>
 <h2>出典・参考にした公式ドキュメント</h2>
 <ul>
 <li>Git ドキュメント「git-pull」: <a href="https://git-scm.com/docs/git-pull">https://git-scm.com/docs/git-pull</a></li>
 <li>Git ドキュメント「git-merge」（--allow-unrelated-histories）: <a href="https://git-scm.com/docs/git-merge">https://git-scm.com/docs/git-merge</a></li>
+<li>Git ドキュメント「git-merge-base」: <a href="https://git-scm.com/docs/git-merge-base">https://git-scm.com/docs/git-merge-base</a></li>
 </ul>
-<h2>関連記事</h2><ul class="cards"><li><a href="/h-0054/">.gitignore が効かない・反映されないときの原因と直し方（git rm --cached）【実行して確認】</a><span class="meta">更新日 2026-12-01</span></li><li><a href="/h-0052/">git で fatal: not a git repository (or any of the parent directories): .git が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-29</span></li><li><a href="/h-0051/">git でコミットを取り消す reset と revert の違いと使い分け【実行して確認】</a><span class="meta">更新日 2026-11-28</span></li></ul>
+<h2>関連記事</h2><ul class="cards"><li><a href="/g-0004/">プログラミングのエラーを自力で解決する調べ方の順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-23</span></li><li><a href="/h-0050/">git merge で CONFLICT (content): Merge conflict in が出たときの解消手順【実行して確認】</a><span class="meta">更新日 2026-11-27</span></li><li><a href="/h-0048/">git push で ! [rejected] main -&gt; main (non-fast-forward) が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-26</span></li><li><a href="/h-0052/">git で fatal: not a git repository (or any of the parent directories): .git が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-29</span></li></ul>
 </main>
 <footer><a href="/p-contact/">お問い合わせについて</a><a href="/p-ad-privacy/">広告の表示とプライバシーポリシー</a><a href="/p-about/">運営者情報とこのサイトの作り方</a><div>© 2026 動かして確かめるプログラミング帳</div></footer>
 </body></html>
