@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gitを独学で使えるようになる順番：記録・取り消し・ブランチ・GitHubまで（実行して確認した手順つき） | 動かして確かめるプログラミング帳</title>
+<meta name="description" content="Gitを独学でチーム開発の入口まで使えるようになる順番を、このサイトで実際に実行して確認した手順記事とあわせてまとめました。">
+<link rel="canonical" href="https://ai-dev-notes.cloud-ruto02.workers.dev/g-0006/">
+<meta property="og:title" content="Gitを独学で使えるようになる順番：記録・取り消し・ブランチ・GitHubまで（実行して確認した手順つき）"><meta property="og:description" content="Gitを独学でチーム開発の入口まで使えるようになる順番を、このサイトで実際に実行して確認した手順記事とあわせてまとめました。">
+<meta property="og:url" content="https://ai-dev-notes.cloud-ruto02.workers.dev/g-0006/"><meta property="og:site_name" content="動かして確かめるプログラミング帳"><meta property="og:type" content="article">
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--line:#e3e3e8;--accent:#0b62d6;--soft:#f5f6f8}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececf0;--muted:#a1a1a8;--line:#333338;--accent:#6aa8ff;--soft:#202024}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.85 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+a{color:var(--accent)}header,main,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:20px;padding-bottom:12px;border-bottom:1px solid var(--line)}header a{color:var(--fg);text-decoration:none;font-weight:700}
+nav{font-size:14px;margin-top:6px}nav a{margin-right:12px;color:var(--muted)}
+h1{font-size:1.55rem;line-height:1.4;margin:24px 0 8px}h2{font-size:1.25rem;margin-top:2.2em;padding-bottom:4px;border-bottom:2px solid var(--line)}h3{font-size:1.08rem;margin-top:1.8em}
+.meta{color:var(--muted);font-size:13px}.pr-note{color:var(--muted);font-size:12px;margin:4px 0 0}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:1em 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{margin:1em 0;padding:8px 14px;border-left:4px solid var(--line);color:var(--muted)}
+.cards{list-style:none;padding:0}.cards li{padding:10px 0;border-bottom:1px solid var(--line)}.cards .meta{display:block}
+footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}footer a{color:var(--muted);margin-right:12px}
+img{max-width:100%;height:auto}
+.code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Gitを独学で使えるようになる順番：記録・取り消し・ブランチ・GitHubまで（実行して確認した手順つき）", "datePublished": "2026-12-11", "dateModified": "2026-12-11", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/g-0006/"}</script>
+</head><body>
+<header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
+<main>
+<h1>Gitを独学で使えるようになる順番：記録・取り消し・ブランチ・GitHubまで（実行して確認した手順つき）</h1>
+<p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
+<p class="meta">公開日 <time datetime="2026-12-11">2026-12-11</time>　更新日 <time datetime="2026-12-11">2026-12-11</time>　<a href="/category/guide/">学習ロードマップ</a> / <a href="/category/devenv/">Git・開発環境</a></p>
+<p>この記事は 2026年12月11日 時点の情報です。紹介している手順記事は、それぞれの記事に書いた環境で実際に実行して確認しています。</p>
+<h2>結論：手元の1人用リポジトリで「記録」と「取り消し」に慣れてから、ブランチ、GitHub の順に広げます</h2>
+<p>Gitは、コマンドの数が多く、最初から全部を覚えようとすると手が止まりやすい道具です。けれども、独学で最初に必要になる操作は、変更を記録する、間違えたら戻す、作業を分ける、ほかの場所と共有する、の4つにまとまります。この順番で1つずつ試していくと、エラーが出たときにも「今どの段階の操作で止まったのか」が分かります。</p>
+<p>この記事では、①インストールと初期設定、②変更を記録する、③記録しないファイルを決める、④間違えたコミットを取り消す、⑤ブランチを分けてマージする、⑥GitHub に push して共有する、⑦自分のプロジェクトで毎日使う、の7つのステップに分けて進めます。最初の一歩は、空のフォルダを1つ作り、そこで <code>git init</code> を実行して、自分だけの練習用リポジトリを用意することです。</p>
+<h2>全体の順番</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>ステップ</th><th>できるようになること</th><th>このサイトの手順記事</th></tr></thead><tbody>
+<tr><td>1. インストールと初期設定</td><td><code>git --version</code> で確かめ、名前とメールアドレスを設定する</td><td>公式ドキュメント（Pro Git）</td></tr>
+<tr><td>2. 変更を記録する</td><td><code>git init</code>・<code>git add</code>・<code>git commit</code>・<code>git log</code> で履歴を残す</td><td><a href="/h-0052/">not a git repository が出たとき</a></td></tr>
+<tr><td>3. 記録しないファイルを決める</td><td><code>.gitignore</code> で、パスワードや生成物を履歴に入れないようにする</td><td><a href="/h-0054/">.gitignore が効かないとき</a></td></tr>
+<tr><td>4. 間違えたコミットを取り消す</td><td><code>git reset</code> と <code>git revert</code> を使い分ける</td><td><a href="/h-0051/">reset と revert の違い</a></td></tr>
+<tr><td>5. ブランチを分けてマージする</td><td>作業ごとにブランチを作り、競合を解消してマージする</td><td><a href="/h-0050/">Merge conflict の解消手順</a></td></tr>
+<tr><td>6. GitHub に push して共有する</td><td>リモートを登録し、push と pull で手元と同じ状態にそろえる</td><td><a href="/h-0048/">push の non-fast-forward</a>、<a href="/h-0904/">unrelated histories</a></td></tr>
+<tr><td>7. 自分のプロジェクトで毎日使う</td><td>小さく区切ってコミットし、エラーは調べ方の順番で読む</td><td><a href="/g-0004/">エラーの調べ方の順番</a></td></tr>
+</tbody></table></div>
+<h2>ステップ1：インストールと初期設定</h2>
+<p>最初に、ターミナルで <code>git --version</code> を実行して、Gitが入っているかを確かめます。バージョン番号が表示されれば使える状態です。表示されない場合は、Pro Git の「Gitのインストール」の章を見て、使っているOSに合った方法で入れます。</p>
+<p>インストールのあとは、コミットに記録される名前とメールアドレスを <code>git config --global user.name</code> と <code>git config --global user.email</code> で設定します。ここを設定していないと、初めてコミットするときに設定を求めるメッセージが出て止まります。設定した内容は <code>git config --list</code> で一覧として確かめられます。</p>
+<ul>
+<li>つまずきやすい所: GitHub に公開する予定がある場合、ここで設定したメールアドレスが履歴に残ることです。公開してよいアドレスかを先に決めておきます。</li>
+<li>公式ドキュメント: <a href="https://git-scm.com/book/ja/v2">https://git-scm.com/book/ja/v2</a> 、<a href="https://git-scm.com/docs/git-config">https://git-scm.com/docs/git-config</a></li>
+</ul>
+<h2>ステップ2：変更を記録する（init・add・commit・log）</h2>
+<p>練習用の空のフォルダで <code>git init</code> を実行すると、そのフォルダがリポジトリになります。ファイルを作ったら <code>git status</code> で状態を見て、<code>git add</code> でコミットに含めるファイルを選び、<code>git commit -m &quot;メッセージ&quot;</code> で記録します。記録した履歴は <code>git log --oneline</code> で一覧にできます。</p>
+<p>この段階で身につけたいのは、<code>git status</code> を何度も実行して、ファイルが「変更あり」「コミット待ち」「記録済み」のどれにあるかを確かめる習慣です。Gitの操作で迷ったときは、まず <code>git status</code> を見ると、次に実行すべきコマンドのヒントが表示されていることが多いです。</p>
+<ul>
+<li>つまずきやすい所: リポジトリではないフォルダで Git のコマンドを実行して、<code>fatal: not a git repository</code> が出ることです。いまどのフォルダにいるかを <code>pwd</code> で確かめると、原因の多くが分かります。</li>
+<li>このサイトの手順記事: <a href="/h-0052/">git で fatal: not a git repository (or any of the parent directories): .git が出たときの原因と直し方</a></li>
+<li>公式ドキュメント: <a href="https://git-scm.com/docs/git-init">https://git-scm.com/docs/git-init</a> 、<a href="https://git-scm.com/docs/git-commit">https://git-scm.com/docs/git-commit</a></li>
+</ul>
+<h2>ステップ3：記録しないファイルを決める（.gitignore）</h2>
+<p>コミットに慣れてきたら、履歴に入れないファイルを決めます。パスワードやAPIキーを書いた <code>.env</code>、Pythonの仮想環境のフォルダ、Node.jsの <code>node_modules</code>、ビルドで作られるファイルなどは、リポジトリに入れないのが一般的です。これらの名前を <code>.gitignore</code> というファイルに書いておくと、<code>git status</code> に出てこなくなります。</p>
+<p>ここで覚えておきたいのは、<code>.gitignore</code> は「まだ記録していないファイル」にしか効かないという点です。一度コミットしてしまったファイルは、あとから <code>.gitignore</code> に書いても追跡されたままになります。最初のコミットの前に <code>.gitignore</code> を用意しておくと、この問題を避けられます。</p>
+<ul>
+<li>つまずきやすい所: <code>.gitignore</code> に書いたのに反映されないことです。すでに記録済みのファイルは、<code>git rm --cached</code> で追跡から外す必要があります。</li>
+<li>このサイトの手順記事: <a href="/h-0054/">.gitignore が効かない・反映されないときの原因と直し方（git rm --cached）</a></li>
+<li>公式ドキュメント: <a href="https://git-scm.com/docs/gitignore">https://git-scm.com/docs/gitignore</a></li>
+</ul>
+<h2>ステップ4：間違えたコミットを取り消す（reset と revert）</h2>
+<p>Gitを使う大きな理由の1つは、間違えたときに前の状態へ戻せることです。取り消し方には大きく分けて、コミットそのものをなかったことにする <code>git reset</code> と、取り消すための新しいコミットを足す <code>git revert</code> があります。</p>
+<p>使い分けの目安は、そのコミットをほかの人と共有したかどうかです。まだ自分の手元にしかないコミットなら <code>git reset</code> で整理できます。すでに push して共有したコミットは、履歴を書き換えると相手の手元と食い違うため、<code>git revert</code> で打ち消すほうが安全です。練習用リポジトリで両方を一度ずつ試し、<code>git log --oneline</code> で履歴がどう変わるかを見比べておくと、本番で迷いにくくなります。</p>
+<ul>
+<li>つまずきやすい所: <code>git reset --hard</code> を、意味を確かめずに実行することです。コミットしていない変更も消えるので、実行する前に <code>git status</code> で消えて困る変更がないかを確かめます。</li>
+<li>このサイトの手順記事: <a href="/h-0051/">git でコミットを取り消す reset と revert の違いと使い分け</a></li>
+<li>公式ドキュメント: <a href="https://git-scm.com/docs/git-revert">https://git-scm.com/docs/git-revert</a></li>
+</ul>
+<h2>ステップ5：ブランチを分けてマージする</h2>
+<p>記録と取り消しに慣れたら、ブランチを使います。<code>git switch -c 作業名</code> で新しいブランチを作ると、元のブランチに影響を与えずに試せます。作業が終わったら元のブランチに戻り、<code>git merge 作業名</code> で取り込みます。</p>
+<p>2つのブランチで同じファイルの同じ行を変えていると、マージのときに競合（コンフリクト）が起きます。競合は失敗ではなく、「どちらの変更を残すかを決めてほしい」という Git からの問いかけです。ファイルの中の `<<<<<<<` から `>&gt;&gt;&gt;&gt;&gt;&gt;` までの部分を、残したい内容に書き直してからコミットすれば、マージは完了します。練習用リポジトリでわざと競合を起こし、一度解消してみると、本番で出ても落ち着いて対応できます。</p>
+<ul>
+<li>つまずきやすい所: 競合の印（<code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> など）を消し忘れたままコミットすることです。コミットの前に、ファイルの中に印が残っていないかを確かめます。</li>
+<li>このサイトの手順記事: <a href="/h-0050/">git merge で CONFLICT (content): Merge conflict in が出たときの解消手順</a></li>
+<li>公式ドキュメント: <a href="https://git-scm.com/docs/git-merge">https://git-scm.com/docs/git-merge</a></li>
+</ul>
+<h2>ステップ6：GitHub に push して共有する</h2>
+<p>手元での操作に慣れたら、GitHub などのリモートリポジトリと共有します。<code>git remote add origin URL</code> でリモートを登録し、<code>git push</code> で手元のコミットを送ります。別の場所で増えたコミットは <code>git pull</code> で取り込みます。GitHub のアカウントの作り方や認証の設定は、GitHub の公式ドキュメントにまとまっています。</p>
+<p>この段階で出やすいエラーは、手元とリモートの履歴が食い違っているときのものです。リモートに自分の手元にないコミットがあると、push が <code>rejected</code> で止まります。また、GitHub で README を付けてリポジトリを作り、手元でも別に <code>git init</code> していると、2つの履歴に共通の祖先がないため、pull が <code>refusing to merge unrelated histories</code> で止まります。どちらも、エラー文を読んで、手元とリモートのどちらに何があるかを確かめれば対処できます。</p>
+<ul>
+<li>つまずきやすい所: push が拒否されたときに、意味を確かめずに <code>--force</code> を付けることです。リモートにしかないコミットが消えるので、先に pull して取り込む方法を試します。</li>
+<li>このサイトの手順記事: [git push で ! [rejected] main -&gt; main (non-fast-forward) が出たときの原因と直し方](/h-0048/)、<a href="/h-0904/">git pull で fatal: refusing to merge unrelated histories が出たときの原因と直し方</a></li>
+<li>公式ドキュメント: <a href="https://git-scm.com/docs/git-push">https://git-scm.com/docs/git-push</a> 、<a href="https://docs.github.com/ja/get-started">https://docs.github.com/ja/get-started</a></li>
+</ul>
+<h2>ステップ7：自分のプロジェクトで毎日使う</h2>
+<p>練習用リポジトリで一通り試したら、自分が作っているプログラムやWebページで Git を使い始めます。1つの機能を足すたびにコミットし、新しいことを試すときはブランチを分ける、という小さな習慣を続けると、取り消しやマージの操作が自然に身につきます。</p>
+<p>エラーが出たときは、エラー文の最後の行と、Git が表示するヒント（<code>hint:</code> で始まる行）を読むところから始めます。Gitのエラー文には、次に実行すべきコマンドが書かれていることがよくあります。それでも分からないときは、このサイトのエラーの調べ方の順番に沿って、状態を確かめるコマンド（<code>git status</code>、<code>git log --oneline</code>、<code>git remote -v</code>、<code>git branch</code>）の結果を見比べます。</p>
+<ul>
+<li>つまずきやすい所: 何日分もの変更を1つの大きなコミットにまとめることです。あとで一部だけ取り消したくなったときに、戻しにくくなります。</li>
+<li>このサイトの手順記事: <a href="/g-0004/">プログラミングのエラーを自力で解決する調べ方の順番</a>、<a href="/g-0003/">Web制作を独学で進める順番：HTML・CSS・JavaScriptから公開まで</a></li>
+<li>公式ドキュメント: <a href="https://git-scm.com/book/ja/v2">https://git-scm.com/book/ja/v2</a></li>
+</ul>
+<h2>独学で進めるか、スクールを使うか</h2>
+<p>Gitは、公式ドキュメントの Pro Git（日本語版）が無料で公開されていて、このサイトの手順記事とあわせれば、独学でも1つずつ身につけられます。この記事の7つのステップも、練習用リポジトリで自分の手を動かして確かめながら、独学のまま進めることを前提に並べています。</p>
+<p>そのうえで、Gitを単体で学ぶより、Web制作やプログラミングの課題の中で使いながら覚えたい場合や、チームでの使い方について質問できる環境がほしい場合は、オンラインのプログラミングスクールも選択肢になります。このサイトではスクールを受講して確かめてはいないため、ここではリンクの紹介にとどめます。学べる内容、質問の受け付け方、料金などの条件は、申し込む前に公式サイトで確認してください。</p>
+<a href="https://px.a8.net/svt/ejp?a8mat=4BGGBN+16V93U+5IZ2+5YRHE" rel="nofollow">『デイトラ』で仕事につながるWebスキルを身につけよう！</a>
+<img border="0" width="1" height="1" src="https://www11.a8.net/0.gif?a8mat=4BGGBN+16V93U+5IZ2+5YRHE" alt="">
+<h2>まとめ</h2>
+<p>Gitは、記録する、記録しないものを決める、取り消す、ブランチを分ける、共有する、の順に1つずつ試すと、独学でも無理なく身につけられます。どの段階でも、迷ったら <code>git status</code> と <code>git log --oneline</code> で今の状態を確かめるのが近道です。このページは、Gitの手順記事が増えるたびに表と本文を更新します。</p>
+<h2>出典・参考にした公式ドキュメント</h2>
+<ul>
+<li>Pro Git（日本語版）: <a href="https://git-scm.com/book/ja/v2">https://git-scm.com/book/ja/v2</a></li>
+<li>git-config: <a href="https://git-scm.com/docs/git-config">https://git-scm.com/docs/git-config</a></li>
+<li>git-init: <a href="https://git-scm.com/docs/git-init">https://git-scm.com/docs/git-init</a></li>
+<li>git-commit: <a href="https://git-scm.com/docs/git-commit">https://git-scm.com/docs/git-commit</a></li>
+<li>gitignore: <a href="https://git-scm.com/docs/gitignore">https://git-scm.com/docs/gitignore</a></li>
+<li>git-revert: <a href="https://git-scm.com/docs/git-revert">https://git-scm.com/docs/git-revert</a></li>
+<li>git-merge: <a href="https://git-scm.com/docs/git-merge">https://git-scm.com/docs/git-merge</a></li>
+<li>git-push: <a href="https://git-scm.com/docs/git-push">https://git-scm.com/docs/git-push</a></li>
+<li>GitHub Docs「はじめに」: <a href="https://docs.github.com/ja/get-started">https://docs.github.com/ja/get-started</a></li>
+</ul>
+<h2>関連記事</h2><ul class="cards"><li><a href="/g-0004/">プログラミングのエラーを自力で解決する調べ方の順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-23</span></li><li><a href="/h-0052/">git で fatal: not a git repository (or any of the parent directories): .git が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-29</span></li><li><a href="/h-0054/">.gitignore が効かない・反映されないときの原因と直し方（git rm --cached）【実行して確認】</a><span class="meta">更新日 2026-12-01</span></li><li><a href="/h-0051/">git でコミットを取り消す reset と revert の違いと使い分け【実行して確認】</a><span class="meta">更新日 2026-11-28</span></li><li><a href="/h-0050/">git merge で CONFLICT (content): Merge conflict in が出たときの解消手順【実行して確認】</a><span class="meta">更新日 2026-11-27</span></li><li><a href="/h-0048/">git push で ! [rejected] main -&gt; main (non-fast-forward) が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-26</span></li><li><a href="/h-0904/">git pull で fatal: refusing to merge unrelated histories が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-12-10</span></li></ul>
+</main>
+<footer><a href="/p-contact/">お問い合わせについて</a><a href="/p-ad-privacy/">広告の表示とプライバシーポリシー</a><a href="/p-about/">運営者情報とこのサイトの作り方</a><div>© 2026 動かして確かめるプログラミング帳</div></footer>
+</body></html>
