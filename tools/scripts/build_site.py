@@ -44,6 +44,7 @@ def slug(name: str) -> str:
 
 MAX_SERVICE_WORKS = 20
 MAX_RELATED = 3
+MAX_THEME_GUIDES = 2  # 手順記事の関連記事に足す、同じテーマの学習ロードマップの最大数
 
 CSS = """
 :root{--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--line:#e3e3e8;--accent:#0b62d6;--soft:#f5f6f8}
@@ -192,6 +193,13 @@ def article_html(a: dict, by_id: dict, arts: list[dict]) -> str:
             works_rel = [r for r in rel if r["type"] == LISTING_TYPE]
             others = [r for r in rel if r["type"] != LISTING_TYPE]
             rel = others + (works_rel + same)[:MAX_RELATED]
+        # 手順記事から、同じテーマの学習ロードマップ（guide）へ必ずリンクする（柱ページへの内部リンクを増やす）
+        if a["type"] == "howto":
+            theme = a["categories"][1] if len(a["categories"]) > 1 else None
+            have = {r["id"] for r in rel} | {a["id"]}
+            guides = [g for g in arts if g["type"] == "guide" and theme
+                      and theme in g["categories"] and g["id"] not in have]
+            rel = rel + guides[:MAX_THEME_GUIDES]
         if rel:
             parts.append("<h2>関連記事</h2>" + cards(rel))
     return "\n".join(parts)
