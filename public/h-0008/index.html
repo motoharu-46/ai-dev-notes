@@ -2,9 +2,9 @@
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>pandasで SettingWithCopyWarning が出たときの原因と消し方（.copy() と .loc）【実行して確認】 | 動かして確かめるプログラミング帳</title>
-<meta name="description" content="pandasの SettingWithCopyWarning の原因と .copy()・.loc での消し方を、Python 3.13・pandas 2.3.3 / 3.1.1で実際に実行して確認しました。実行ログつき。">
+<meta name="description" content="pandasの SettingWithCopyWarning の原因と .copy()・.loc での消し方を、Python 3.13・pandas 2.3.3 / 3.1.2で実際に実行して確認しました。実行ログつき。">
 <link rel="canonical" href="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0008/">
-<meta property="og:title" content="pandasで SettingWithCopyWarning が出たときの原因と消し方（.copy() と .loc）【実行して確認】"><meta property="og:description" content="pandasの SettingWithCopyWarning の原因と .copy()・.loc での消し方を、Python 3.13・pandas 2.3.3 / 3.1.1で実際に実行して確認しました。実行ログつき。">
+<meta property="og:title" content="pandasで SettingWithCopyWarning が出たときの原因と消し方（.copy() と .loc）【実行して確認】"><meta property="og:description" content="pandasの SettingWithCopyWarning の原因と .copy()・.loc での消し方を、Python 3.13・pandas 2.3.3 / 3.1.2で実際に実行して確認しました。実行ログつき。">
 <meta property="og:url" content="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0008/"><meta property="og:site_name" content="動かして確かめるプログラミング帳"><meta property="og:type" content="article">
 <style>
 :root{--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--line:#e3e3e8;--accent:#0b62d6;--soft:#f5f6f8}
@@ -22,14 +22,15 @@ footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid
 img{max-width:100%;height:auto}
 .code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
-</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "pandasで SettingWithCopyWarning が出たときの原因と消し方（.copy() と .loc）【実行して確認】", "datePublished": "2026-11-11", "dateModified": "2026-11-16", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0008/"}</script>
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "pandasで SettingWithCopyWarning が出たときの原因と消し方（.copy() と .loc）【実行して確認】", "datePublished": "2026-11-11", "dateModified": "2026-12-13", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0008/"}</script>
 </head><body>
 <header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
 <main>
 <h1>pandasで SettingWithCopyWarning が出たときの原因と消し方（.copy() と .loc）【実行して確認】</h1>
 <p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
-<p class="meta">公開日 <time datetime="2026-11-11">2026-11-11</time>　更新日 <time datetime="2026-11-16">2026-11-16</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/python/">Python</a></p>
-<p>この記事の手順は 2026年11月11日 に下記の環境で実際に実行して確認しました。</p>
+<p class="meta">公開日 <time datetime="2026-11-11">2026-11-11</time>　更新日 <time datetime="2026-12-13">2026-12-13</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/python/">Python</a></p>
+<p>pandas で CSV を読み込み、条件で行を絞り込んでから列を足したり値を書き換えたりしたときに、赤い <code>SettingWithCopyWarning</code> が表示されて戸惑っている人向けの記事です。警告が出る理由、元の表が本当に書き換わっているかの確かめ方、<code>.copy()</code> と <code>.loc</code> での直し方、<code>.loc</code> を使ったのに警告が消えないときの原因が分かります。</p>
+<p>この記事の手順は 2026年12月13日 に下記の環境で実際に実行して確認しました。</p>
 <h2>結論：絞り込んだ表に代入しているのが原因です。.copy() するか .loc で1回で代入すると消えます</h2>
 <p><code>SettingWithCopyWarning</code> は、<code>df[条件]</code> で絞り込んだ結果に、あとから列を足したり値を入れたりしたときに pandas 2.x が出す警告です。絞り込んだ結果を別の表として使いたいなら <code>df[条件].copy()</code> で明示的にコピーし、元の表の値を書き換えたいなら <code>df.loc[条件, &quot;列名&quot;] = 値</code> の形で1回で代入します。この環境では、どちらの書き方でも警告が出なくなり、意図どおりの結果になりました。</p>
 <pre><code class="language-python">high = df[df["金額"] &gt;= 100].copy()</code></pre>
@@ -39,9 +40,9 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 <thead><tr><th>項目</th><th>バージョン</th></tr></thead><tbody>
 <tr><td>OS</td><td>Ubuntu 24.04.5 LTS</td></tr>
 <tr><td>Python</td><td>Python 3.13.18</td></tr>
-<tr><td>pandas</td><td>pandas 2.3.3（比較用に pandas 3.1.1）</td></tr>
+<tr><td>pandas</td><td>pandas 2.3.3（比較用に pandas 3.1.2）</td></tr>
 </tbody></table></div>
-<p>お使いの環境（OS・バージョン）が違うと、出力やエラー文が少し変わることがあります。この警告は pandas 2.x までのもので、pandas 3.0 以降では出ません（後半で pandas 3.1.1 の結果も載せています）。</p>
+<p>お使いの環境（OS・バージョン）が違うと、出力やエラー文が少し変わることがあります。この警告は pandas 2.x までのもので、pandas 3.0 以降では出ません（後半で pandas 3.1.2 の結果も載せています）。</p>
 <h2>エラーの再現：絞り込んだ表に列を足すと警告が出る</h2>
 <p>商品と金額だけの小さなCSVを用意し、金額が100円以上の行だけを取り出して、税込の金額の列を足すプログラムを書きました。pandas を学び始めたころによく書く形です。</p>
 <div class="code-label">実行ログ</div>
@@ -73,6 +74,30 @@ See the caveats in the documentation: https://pandas.pydata.org/pandas-docs/stab
 <p>1行目の <code>warn.py:5</code> が、警告の原因になった行（5行目の <code>high[&quot;税込&quot;] = ...</code>）です。2行目は「DataFrameから切り出したもの（のコピー）に値を入れようとしています」という意味です。エラーではなく警告なので、プログラムは最後まで動いています。</p>
 <h2>原因：元の表の一部なのか、コピーなのかがはっきりしない</h2>
 <p><code>df[df[&quot;金額&quot;] &gt;= 100]</code> の結果は、元の <code>df</code> とつながった「一部分」なのか、切り離された「コピー」なのかが、pandas 2.x では場合によって変わります。そのため、そこに代入したときに「元の表も変わってほしいのか」「変わらなくてよいのか」を pandas が判断できず、念のため警告を出しています。</p>
+<p>実際にどうなっているかは、絞り込んだ表と元の表がデータを共有しているかを <code>numpy.shares_memory</code> で調べ、絞り込んだ側に代入したあとで元の表を表示すると確かめられます。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat check_copy.py
+import numpy as np
+import pandas as pd
+
+df = pd.read_csv("sales.csv")
+high = df[df["金額"] &gt;= 100]
+print("pandas:", pd.__version__)
+print("元の表とデータを共有しているか:", np.shares_memory(high["金額"].to_numpy(), df["金額"].to_numpy()))
+high["金額"] = 0
+print("元の表の金額:", df["金額"].tolist())
+
+$ python check_copy.py
+pandas: 2.3.3
+元の表とデータを共有しているか: False
+/tmp/run-h-0008/check_copy.py:8: SettingWithCopyWarning: 
+A value is trying to be set on a copy of a slice from a DataFrame.
+Try using .loc[row_indexer,col_indexer] = value instead
+
+See the caveats in the documentation: https://pandas.pydata.org/pandas-docs/stable/user_guide/indexing.html#returning-a-view-versus-a-copy
+  high["金額"] = 0
+元の表の金額: [120, 80, 980]</code></pre>
+<p>条件で絞り込んだ結果はデータを共有しておらず（False）、絞り込んだ側の金額を0にしても元の表の金額は120・80・980のままでした。それでも pandas 2.x は「元の表から切り出したもの」という目印を残しているので、代入した時点で警告を出します。</p>
 <p>本当に困るのは、元の表を書き換えるつもりで書いたのに、書き換わっていない場合です。次のように、絞り込みと列の指定を <code>[ ]</code> で2回続けて書くと（連鎖代入と呼ばれます）、同じ警告が出たうえで、元の表は変わっていませんでした。</p>
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ cat chain.py
@@ -129,6 +154,28 @@ $ python fix_loc.py
 <p>警告が出なくなり、100円以上だったりんごとメロンの金額が0に書き換わりました。</p>
 <h2>うまくいかないとき</h2>
 <ul>
+<li><strong>絞り込んだ表に <code>.loc</code> で代入しても、警告は消えません。</strong> 警告文に「.loc を使ってください」とあるので <code>high.loc[:, &quot;税込&quot;] = ...</code> と書き換えたくなりますが、この環境では同じ警告が出ました。<code>high</code> が元の表から切り出したものであることは変わらないためです。別の表として使うなら、絞り込んだ直後に <code>.copy()</code> を付けます。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat trap_loc.py
+import pandas as pd
+
+df = pd.read_csv("sales.csv")
+high = df[df["金額"] &gt;= 100]
+high.loc[:, "税込"] = high["金額"] * 1.1
+print(high)
+
+$ python trap_loc.py
+/tmp/run-h-0008/trap_loc.py:5: SettingWithCopyWarning: 
+A value is trying to be set on a copy of a slice from a DataFrame.
+Try using .loc[row_indexer,col_indexer] = value instead
+
+See the caveats in the documentation: https://pandas.pydata.org/pandas-docs/stable/user_guide/indexing.html#returning-a-view-versus-a-copy
+  high.loc[:, "税込"] = high["金額"] * 1.1
+    商品   金額      税込
+0  りんご  120   132.0
+2  メロン  980  1078.0</code></pre>
+<ul>
 <li><strong>警告を表示しない設定もありますが、おすすめしません。</strong> <code>pd.options.mode.chained_assignment = None</code> を書くと、この環境でも警告は出なくなりました。ただし、次のとおり元の表が書き換わっていない問題はそのまま残ります。警告が出ないぶん、ミスに気づきにくくなります。</li>
 </ul>
 <div class="code-label">実行ログ</div>
@@ -146,16 +193,21 @@ $ python hide.py
 1  バナナ   80
 2  メロン  980</code></pre>
 <ul>
-<li><strong>pandas 3.0 以降では、この警告は出ません。</strong> pandas 3.0 から Copy-on-Write という仕組みが標準になり、絞り込んだ結果は常に元の表とは別物として扱われます。同じ <code>warn.py</code> を pandas 3.1.1 で実行すると、警告なしで動きました。一方、<code>chain.py</code> の連鎖代入は <code>ChainedAssignmentError</code> という別の警告になり、やはり元の表は変わりませんでした。<code>.loc</code> で1回で代入する <code>fix_loc.py</code> は、pandas 3.1.1 でも同じ結果でした。</li>
+<li><strong>pandas 3.0 以降では、この警告は出ません。</strong> pandas 3.0 から Copy-on-Write という仕組みが標準になり、絞り込んだ結果は常に元の表とは別物として扱われます。同じ <code>warn.py</code> を pandas 3.1.2 で実行すると、警告なしで動きました。一方、<code>chain.py</code> の連鎖代入は <code>ChainedAssignmentError</code> という別の警告になり、やはり元の表は変わりませんでした。<code>.loc</code> で1回で代入する <code>fix_loc.py</code> は、pandas 3.1.2 でも同じ結果でした。<code>check_copy.py</code> も警告なしで動き、元の表は変わりませんでした。</li>
 </ul>
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ python -c "import pandas; print(pandas.__version__)"
-3.1.1
+3.1.2
 
 $ python warn.py
     商品   金額      税込
 0  りんご  120   132.0
 2  メロン  980  1078.0
+
+$ python check_copy.py
+pandas: 3.1.2
+元の表とデータを共有しているか: False
+元の表の金額: [120, 80, 980]
 
 $ python chain.py
 /tmp/run-h-0008/chain.py:4: ChainedAssignmentError: A value is being set on a copy of a DataFrame or Series through chained assignment.
@@ -189,6 +241,7 @@ $ python fix_loc.py
 <li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a></li>
 <li><a href="/h-0007/">pandasで KeyError: &#x27;列名&#x27; が出たときの原因と直し方（列は存在するのに）</a></li>
 <li><a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）</a></li>
+<li><a href="/h-0901/">Pythonで UnicodeDecodeError: &#x27;utf-8&#x27; codec can&#x27;t decode byte が出たときの原因と直し方（日本語CSV）</a></li>
 </ul>
 <h2>出典・参考にした公式ドキュメント</h2>
 <ul>
@@ -197,7 +250,7 @@ $ python fix_loc.py
 <li>pandas API リファレンス「pandas.DataFrame.loc」: <a href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.loc.html">https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.loc.html</a></li>
 <li>pandas API リファレンス「pandas.DataFrame.copy」: <a href="https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.copy.html">https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.copy.html</a></li>
 </ul>
-<h2>関連記事</h2><ul class="cards"><li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-17</span></li><li><a href="/h-0007/">pandasで KeyError: &#x27;列名&#x27; が出たときの原因と直し方（列は存在するのに）【実行して確認】</a><span class="meta">更新日 2026-12-07</span></li><li><a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）【実行して確認】</a><span class="meta">更新日 2026-11-18</span></li><li><a href="/h-0012/">Pythonで json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0) が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-17</span></li></ul>
+<h2>関連記事</h2><ul class="cards"><li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-17</span></li><li><a href="/h-0007/">pandasで KeyError: &#x27;列名&#x27; が出たときの原因と直し方（列は存在するのに）【実行して確認】</a><span class="meta">更新日 2026-12-07</span></li><li><a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）【実行して確認】</a><span class="meta">更新日 2026-11-18</span></li><li><a href="/h-0901/">Pythonで UnicodeDecodeError: &#x27;utf-8&#x27; codec can&#x27;t decode byte が出たときの原因と直し方（日本語CSV）【実行して確認】</a><span class="meta">更新日 2026-11-18</span></li></ul>
 </main>
 <footer><a href="/p-contact/">お問い合わせについて</a><a href="/p-ad-privacy/">広告の表示とプライバシーポリシー</a><a href="/p-about/">運営者情報とこのサイトの作り方</a><div>© 2026 動かして確かめるプログラミング帳</div></footer>
 </body></html>
