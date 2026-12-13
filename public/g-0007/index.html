@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JavaScriptを独学で進める順番：Node.jsでの実行からnpm・非同期処理・サーバーまで（実行して確認した手順つき） | 動かして確かめるプログラミング帳</title>
+<meta name="description" content="JavaScriptを独学でNode.jsのサーバーや画面づくりの入口まで進める順番を、このサイトで実際に実行して確認した手順記事とあわせてまとめました。">
+<link rel="canonical" href="https://ai-dev-notes.cloud-ruto02.workers.dev/g-0007/">
+<meta property="og:title" content="JavaScriptを独学で進める順番：Node.jsでの実行からnpm・非同期処理・サーバーまで（実行して確認した手順つき）"><meta property="og:description" content="JavaScriptを独学でNode.jsのサーバーや画面づくりの入口まで進める順番を、このサイトで実際に実行して確認した手順記事とあわせてまとめました。">
+<meta property="og:url" content="https://ai-dev-notes.cloud-ruto02.workers.dev/g-0007/"><meta property="og:site_name" content="動かして確かめるプログラミング帳"><meta property="og:type" content="article">
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--line:#e3e3e8;--accent:#0b62d6;--soft:#f5f6f8}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececf0;--muted:#a1a1a8;--line:#333338;--accent:#6aa8ff;--soft:#202024}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.85 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+a{color:var(--accent)}header,main,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:20px;padding-bottom:12px;border-bottom:1px solid var(--line)}header a{color:var(--fg);text-decoration:none;font-weight:700}
+nav{font-size:14px;margin-top:6px}nav a{margin-right:12px;color:var(--muted)}
+h1{font-size:1.55rem;line-height:1.4;margin:24px 0 8px}h2{font-size:1.25rem;margin-top:2.2em;padding-bottom:4px;border-bottom:2px solid var(--line)}h3{font-size:1.08rem;margin-top:1.8em}
+.meta{color:var(--muted);font-size:13px}.pr-note{color:var(--muted);font-size:12px;margin:4px 0 0}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:1em 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{margin:1em 0;padding:8px 14px;border-left:4px solid var(--line);color:var(--muted)}
+.cards{list-style:none;padding:0}.cards li{padding:10px 0;border-bottom:1px solid var(--line)}.cards .meta{display:block}
+footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}footer a{color:var(--muted);margin-right:12px}
+img{max-width:100%;height:auto}
+.code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "JavaScriptを独学で進める順番：Node.jsでの実行からnpm・非同期処理・サーバーまで（実行して確認した手順つき）", "datePublished": "2026-12-14", "dateModified": "2026-12-14", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/g-0007/"}</script>
+</head><body>
+<header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
+<main>
+<h1>JavaScriptを独学で進める順番：Node.jsでの実行からnpm・非同期処理・サーバーまで（実行して確認した手順つき）</h1>
+<p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
+<p class="meta">公開日 <time datetime="2026-12-14">2026-12-14</time>　更新日 <time datetime="2026-12-14">2026-12-14</time>　<a href="/category/guide/">学習ロードマップ</a> / <a href="/category/javascript/">JavaScript</a></p>
+<p>この記事は 2026年12月14日 時点の情報です。紹介している手順記事は、それぞれの記事に書いた環境で実際に実行して確認しています。</p>
+<h2>結論：Node.jsで小さなファイルを動かすところから始め、モジュール、npm、非同期処理、サーバーの順に広げます</h2>
+<p>JavaScriptはブラウザの中で動く言語として知られていますが、Node.jsを入れると、ターミナルから <code>node ファイル名.js</code> で実行できるようになります。独学では、画面を作る前に、まずこの形で小さなプログラムを動かし、エラー文を読みながら直す練習をしておくと、あとで使うツールが増えても「どこで止まったのか」を切り分けやすくなります。</p>
+<p>この記事では、①Node.jsを入れて実行する、②エラー文を読んで直す、③モジュール（import と require）を使い分ける、④npmでパッケージを入れる、⑤非同期処理と fetch でデータを受け取る、⑥Node.jsでサーバーを動かす、⑦画面を作るツールへ進む、の7つのステップに分けて進めます。HTMLとCSSでページを作って公開するところが中心の場合は、<a href="/g-0003/">Web制作を独学で進める順番</a> のほうが近い内容です。最初の一歩は、<code>node --version</code> でNode.jsが入っているかを確かめることです。</p>
+<h2>全体の順番</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>ステップ</th><th>できるようになること</th><th>このサイトの手順記事</th></tr></thead><tbody>
+<tr><td>1. Node.jsを入れて実行する</td><td><code>node --version</code> で確かめ、<code>node hello.js</code> で動かす</td><td>公式ドキュメント（Node.js Learn）</td></tr>
+<tr><td>2. エラー文を読んで直す</td><td>エラーの種類と行番号から原因の場所を見つける</td><td><a href="/h-0037/">Cannot read properties of undefined</a></td></tr>
+<tr><td>3. モジュールを使い分ける</td><td><code>import</code> と <code>require</code> の違いと、package.json の <code>&quot;type&quot;</code> を知る</td><td><a href="/h-0905/">import statement outside a module</a>、<a href="/h-0036/">require is not defined</a></td></tr>
+<tr><td>4. npmでパッケージを入れる</td><td><code>npm install</code> と package.json・package-lock.json の役割を知る</td><td><a href="/h-0033/">ERESOLVE</a>、<a href="/h-0034/">EACCES</a></td></tr>
+<tr><td>5. 非同期処理と fetch</td><td><code>async</code> / <code>await</code> で結果を待ち、JSONを受け取る</td><td><a href="/h-0039/"><code>Unexpected token &#x27;&lt;&#x27;</code></a></td></tr>
+<tr><td>6. Node.jsでサーバーを動かす</td><td>ポートを開いてリクエストに答え、止め方を知る</td><td><a href="/h-0038/">EADDRINUSE</a></td></tr>
+<tr><td>7. 画面を作るツールへ進む</td><td>Vite などの開発ツールで画面を作り、ビルドする</td><td><a href="/h-0065/">Vite + React の環境構築</a></td></tr>
+</tbody></table></div>
+<h2>ステップ1：Node.jsを入れて実行する</h2>
+<p>最初に、ターミナルで <code>node --version</code> と <code>npm --version</code> を実行します。両方のバージョン番号が表示されれば、Node.jsとnpmが使える状態です。表示されない場合は、Node.jsの公式サイトのダウンロードページで、使っているOSに合った方法を選んで入れます。</p>
+<p>入ったら、<code>console.log(&quot;こんにちは&quot;)</code> と1行だけ書いた <code>hello.js</code> を作り、<code>node hello.js</code> で実行します。ブラウザを開かなくても結果がターミナルに表示されることを確かめると、この先のステップをすべて同じ形で試せるようになります。</p>
+<ul>
+<li>つまずきやすい所: 古いバージョンのNode.jsが入ったままになっていて、記事どおりに書いても動かないことです。手順記事に書かれたバージョンと、自分の <code>node --version</code> の結果を最初に見比べておきます。</li>
+<li>公式ドキュメント: <a href="https://nodejs.org/en/learn/getting-started/introduction-to-nodejs">https://nodejs.org/en/learn/getting-started/introduction-to-nodejs</a> 、<a href="https://nodejs.org/en/download">https://nodejs.org/en/download</a></li>
+</ul>
+<h2>ステップ2：エラー文を読んで直す</h2>
+<p>変数、条件分岐、繰り返し、関数、配列とオブジェクトを使った短いプログラムを書いていくと、すぐにエラーに出会います。JavaScriptのエラー文は、1行目に <code>TypeError</code> などのエラーの種類と説明があり、その下に、エラーが起きたファイル名と行番号が並びます。まず1行目と、自分で書いたファイルの行番号を読む習慣をつけます。</p>
+<p>独学の初めのうちに特に多いのが、まだ値が入っていない変数や、存在しないプロパティを読もうとしたときのエラーです。<code>console.log</code> で途中の値を表示して、どこで <code>undefined</code> になったのかを確かめると、原因の場所を絞り込めます。</p>
+<ul>
+<li>つまずきやすい所: エラー文の英語を読まずに、書いたコードを全部見直そうとすることです。種類と行番号を見れば、見る場所はほとんどの場合1か所に絞れます。</li>
+<li>このサイトの手順記事: <a href="/h-0037/">JavaScriptで TypeError: Cannot read properties of undefined (reading &#x27;xxx&#x27;) が出たときの原因と直し方</a>、<a href="/g-0004/">プログラミングのエラーを自力で解決する調べ方の順番</a></li>
+<li>公式ドキュメント: <a href="https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Errors/Cant_access_property">https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Errors/Cant_access_property</a></li>
+</ul>
+<h2>ステップ3：モジュール（import と require）を使い分ける</h2>
+<p>プログラムが長くなったら、ファイルを分けて、別のファイルの関数を読み込みます。Node.jsには、<code>import</code> / <code>export</code> を使う ES モジュールと、<code>require</code> / <code>module.exports</code> を使う CommonJS の2つの書き方があります。どちらとして扱われるかは、ファイルの拡張子（<code>.mjs</code> か <code>.cjs</code> か）と、package.json の <code>&quot;type&quot;</code> で決まります。</p>
+<p>ネットで見つけたサンプルをそのまま貼ると、この2つの書き方が混ざって動かないことがよくあります。自分のプロジェクトがどちらの書き方なのかを先に決めて、package.json に書いておくと迷いにくくなります。</p>
+<ul>
+<li>つまずきやすい所: <code>import</code> を書いたのに <code>SyntaxError: Cannot use import statement outside a module</code> が出る、または <code>require</code> を書いたのに <code>ReferenceError: require is not defined in ES module scope</code> が出ることです。どちらも、package.json の <code>&quot;type&quot;</code> とファイルの書き方が合っていないのが原因です。</li>
+<li>このサイトの手順記事: <a href="/h-0905/">Node.jsで SyntaxError: Cannot use import statement outside a module が出たときの原因と直し方</a>、<a href="/h-0036/">Node.jsで ReferenceError: require is not defined in ES module scope が出たときの原因と直し方</a></li>
+<li>公式ドキュメント: <a href="https://nodejs.org/api/esm.html">https://nodejs.org/api/esm.html</a> 、<a href="https://nodejs.org/api/modules.html">https://nodejs.org/api/modules.html</a></li>
+</ul>
+<h2>ステップ4：npmでパッケージを入れる</h2>
+<p>自分で書く部分に慣れたら、npmでほかの人が作ったパッケージを使います。プロジェクトのフォルダで <code>npm init -y</code> を実行して package.json を作り、<code>npm install パッケージ名</code> で入れると、package.json と package-lock.json に記録され、<code>node_modules</code> フォルダに中身が入ります。<code>node_modules</code> は <code>npm install</code> で作り直せるので、Gitには記録しないのが一般的です。</p>
+<p>npmでは、パッケージ同士が求めるバージョンが合わないときや、パソコン全体に入れようとして権限が足りないときにエラーが出ます。エラー文の中のパッケージ名とバージョンを読み、どの組み合わせが合わないのかを確かめるところから始めます。</p>
+<ul>
+<li>つまずきやすい所: <code>ERESOLVE unable to resolve dependency tree</code> が出たときに、意味を確かめずに <code>--force</code> を付けることです。また、<code>npm install -g</code> で <code>EACCES: permission denied</code> が出たときに <code>sudo</code> で押し切るのも避けます。</li>
+<li>このサイトの手順記事: <a href="/h-0033/">npm install で ERESOLVE unable to resolve dependency tree が出たときの原因と直し方</a>、<a href="/h-0034/">npm install -g で EACCES: permission denied が出たときの原因と直し方</a></li>
+<li>公式ドキュメント: <a href="https://nodejs.org/en/learn/getting-started/an-introduction-to-the-npm-package-manager">https://nodejs.org/en/learn/getting-started/an-introduction-to-the-npm-package-manager</a> 、<a href="https://docs.npmjs.com/cli/v10/commands/npm-install">https://docs.npmjs.com/cli/v10/commands/npm-install</a></li>
+</ul>
+<h2>ステップ5：非同期処理と fetch でデータを受け取る</h2>
+<p>JavaScriptでは、ファイルの読み込みや通信のように時間のかかる処理を、終わるのを待たずに次へ進める書き方（非同期処理）がよく使われます。最初は <code>async</code> を付けた関数の中で <code>await</code> を使い、結果が返ってくるのを待つ形から覚えると、処理の順番を追いやすくなります。</p>
+<p><code>fetch</code> でデータを受け取り、<code>response.json()</code> でJSONとして読む流れは、画面づくりでもサーバーづくりでも何度も出てきます。受け取ったものが本当にJSONなのかを、ステータスコードと中身の先頭を表示して確かめる習慣をつけておくと、エラーの原因をすぐに見つけられます。</p>
+<ul>
+<li>つまずきやすい所: URLを間違えてHTMLのエラーページが返ってきているのに、それをJSONとして読もうとして <code>Unexpected token &#x27;&lt;&#x27;</code> が出ることです。</li>
+<li>このサイトの手順記事: <a href="/h-0039/">JavaScriptで <code>SyntaxError: Unexpected token &#x27;&lt;&#x27;, &quot;&lt;!DOCTYPE &quot;... is not valid JSON</code> が出たときの原因と直し方（fetch）</a></li>
+<li>公式ドキュメント: <a href="https://nodejs.org/en/learn/asynchronous-work/javascript-asynchronous-programming-and-callbacks">https://nodejs.org/en/learn/asynchronous-work/javascript-asynchronous-programming-and-callbacks</a> 、<a href="https://developer.mozilla.org/ja/docs/Web/API/Fetch_API/Using_Fetch">https://developer.mozilla.org/ja/docs/Web/API/Fetch_API/Using_Fetch</a></li>
+</ul>
+<h2>ステップ6：Node.jsでサーバーを動かす</h2>
+<p>非同期処理に慣れたら、Node.jsで小さなサーバーを動かします。Node.jsに最初から入っている <code>http</code> モジュールで、決まったポート番号でリクエストを待ち、文字やJSONを返すところまで作ると、ブラウザやほかのプログラムからの通信を受ける側の仕組みが分かります。</p>
+<p>サーバーを動かすようになると、前に起動したサーバーが止まらずに残っていて、同じポートが使えないことが起きます。どのプロセスがそのポートを使っているかを確かめ、止めてから起動し直す手順を、一度試しておきます。</p>
+<ul>
+<li>つまずきやすい所: <code>Error: listen EADDRINUSE: address already in use</code> が出て、サーバーが起動しないことです。ターミナルを閉じただけではプロセスが残っている場合があります。</li>
+<li>このサイトの手順記事: <a href="/h-0038/">Node.jsで Error: listen EADDRINUSE: address already in use が出たときの原因と直し方</a></li>
+<li>公式ドキュメント: <a href="https://nodejs.org/api/http.html">https://nodejs.org/api/http.html</a></li>
+</ul>
+<h2>ステップ7：画面を作るツールへ進む</h2>
+<p>ここまでの内容が分かったら、Vite などの開発ツールを使って、ブラウザで動く画面を作ります。開発ツールは、npmでパッケージを入れ、<code>npm run dev</code> で開発用のサーバーを動かし、<code>npm run build</code> で公開用のファイルを作る、という流れで使います。ステップ3〜6で身につけたモジュール、npm、サーバーの知識が、そのまま役に立ちます。</p>
+<p>画面づくりでエラーが出たときも、まずターミナルとブラウザの開発者ツールのエラー文を読み、どのステップの話なのか（モジュールの書き方か、パッケージのバージョンか、通信か）を切り分けると、調べる範囲が狭くなります。</p>
+<ul>
+<li>つまずきやすい所: 開発ツールの使い方とJavaScriptそのもののエラーを区別せずに調べることです。エラー文に出てくるファイル名が、自分で書いたものか、<code>node_modules</code> の中のものかを見ると切り分けやすくなります。</li>
+<li>このサイトの手順記事: <a href="/h-0065/">Vite + React の環境構築手順（npm create vite から build まで）</a>、<a href="/g-0003/">Web制作を独学で進める順番：HTML・CSS・JavaScriptから公開まで</a></li>
+</ul>
+<h2>独学で進めるか、スクールを使うか</h2>
+<p>JavaScriptとNode.jsは、公式ドキュメントが無料で公開されていて、このサイトの手順記事とあわせれば、独学でも1つずつ身につけられます。この記事の7つのステップも、自分のパソコンで小さなファイルを動かして確かめながら、独学のまま進めることを前提に並べています。</p>
+<p>そのうえで、課題に沿って作品を作りながら学びたい場合や、エラーで止まったときに質問できる環境がほしい場合は、オンラインのプログラミングスクールも選択肢になります。このサイトではスクールを受講して確かめてはいないため、ここではリンクの紹介にとどめます。学べる内容、質問の受け付け方、料金などの条件は、申し込む前に公式サイトで確認してください。</p>
+<a href="https://px.a8.net/svt/ejp?a8mat=4BGGBN+16V93U+5IZ2+5YRHE" rel="nofollow">『デイトラ』で仕事につながるWebスキルを身につけよう！</a>
+<img border="0" width="1" height="1" src="https://www11.a8.net/0.gif?a8mat=4BGGBN+16V93U+5IZ2+5YRHE" alt="">
+<h2>まとめ</h2>
+<p>JavaScriptは、Node.jsで小さなファイルを動かすところから始め、エラー文を読む、モジュールを使い分ける、npmでパッケージを入れる、非同期処理で結果を待つ、サーバーを動かす、の順に広げると、独学でも1つずつ身につけられます。どの段階でも、エラー文の種類と行番号を読み、どのステップの話なのかを切り分けるのが近道です。このページは、JavaScriptの手順記事が増えるたびに表と本文を更新します。</p>
+<h2>出典・参考にした公式ドキュメント</h2>
+<ul>
+<li>Node.js Learn「Introduction to Node.js」: <a href="https://nodejs.org/en/learn/getting-started/introduction-to-nodejs">https://nodejs.org/en/learn/getting-started/introduction-to-nodejs</a></li>
+<li>Node.js「Download Node.js」: <a href="https://nodejs.org/en/download">https://nodejs.org/en/download</a></li>
+<li>MDN「TypeError: "x" has no properties」: <a href="https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Errors/Cant_access_property">https://developer.mozilla.org/ja/docs/Web/JavaScript/Reference/Errors/Cant_access_property</a></li>
+<li>Node.js「Modules: ECMAScript modules」: <a href="https://nodejs.org/api/esm.html">https://nodejs.org/api/esm.html</a></li>
+<li>Node.js「Modules: CommonJS modules」: <a href="https://nodejs.org/api/modules.html">https://nodejs.org/api/modules.html</a></li>
+<li>Node.js Learn「An introduction to the npm package manager」: <a href="https://nodejs.org/en/learn/getting-started/an-introduction-to-the-npm-package-manager">https://nodejs.org/en/learn/getting-started/an-introduction-to-the-npm-package-manager</a></li>
+<li>npm Docs「npm-install」: <a href="https://docs.npmjs.com/cli/v10/commands/npm-install">https://docs.npmjs.com/cli/v10/commands/npm-install</a></li>
+<li>Node.js Learn「JavaScript Asynchronous Programming and Callbacks」: <a href="https://nodejs.org/en/learn/asynchronous-work/javascript-asynchronous-programming-and-callbacks">https://nodejs.org/en/learn/asynchronous-work/javascript-asynchronous-programming-and-callbacks</a></li>
+<li>MDN「フェッチ API の使用」: <a href="https://developer.mozilla.org/ja/docs/Web/API/Fetch_API/Using_Fetch">https://developer.mozilla.org/ja/docs/Web/API/Fetch_API/Using_Fetch</a></li>
+<li>Node.js「HTTP」: <a href="https://nodejs.org/api/http.html">https://nodejs.org/api/http.html</a></li>
+</ul>
+<h2>関連記事</h2><ul class="cards"><li><a href="/g-0003/">Web制作を独学で進める順番：HTML・CSS・JavaScriptから公開まで（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-22</span></li><li><a href="/g-0004/">プログラミングのエラーを自力で解決する調べ方の順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-23</span></li><li><a href="/h-0037/">JavaScriptで TypeError: Cannot read properties of undefined (reading &#x27;xxx&#x27;) が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-21</span></li><li><a href="/h-0905/">Node.jsで SyntaxError: Cannot use import statement outside a module が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-23</span></li><li><a href="/h-0036/">Node.jsで ReferenceError: require is not defined in ES module scope が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-20</span></li><li><a href="/h-0033/">npm install で ERESOLVE unable to resolve dependency tree が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-18</span></li><li><a href="/h-0034/">npm install -g で EACCES: permission denied が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-19</span></li><li><a href="/h-0039/">JavaScriptで SyntaxError: Unexpected token &#x27;&lt;&#x27;, &quot;&lt;!DOCTYPE &quot;... is not valid JSON が出たときの原因と直し方（fetch）【実行して確認】</a><span class="meta">更新日 2026-11-25</span></li><li><a href="/h-0038/">Node.jsで Error: listen EADDRINUSE: address already in use が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-24</span></li><li><a href="/h-0065/">Vite + React の環境構築手順（npm create vite から build まで）【実行して確認】</a><span class="meta">更新日 2026-12-02</span></li></ul>
+</main>
+<footer><a href="/p-contact/">お問い合わせについて</a><a href="/p-ad-privacy/">広告の表示とプライバシーポリシー</a><a href="/p-about/">運営者情報とこのサイトの作り方</a><div>© 2026 動かして確かめるプログラミング帳</div></footer>
+</body></html>
