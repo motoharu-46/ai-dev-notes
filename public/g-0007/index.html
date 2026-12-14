@@ -22,13 +22,13 @@ footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid
 img{max-width:100%;height:auto}
 .code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
-</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "JavaScriptを独学で進める順番：Node.jsでの実行からnpm・非同期処理・サーバーまで（実行して確認した手順つき）", "datePublished": "2026-12-14", "dateModified": "2026-12-14", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/g-0007/"}</script>
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "JavaScriptを独学で進める順番：Node.jsでの実行からnpm・非同期処理・サーバーまで（実行して確認した手順つき）", "datePublished": "2026-12-14", "dateModified": "2026-12-15", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/g-0007/"}</script>
 </head><body>
 <header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
 <main>
 <h1>JavaScriptを独学で進める順番：Node.jsでの実行からnpm・非同期処理・サーバーまで（実行して確認した手順つき）</h1>
 <p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
-<p class="meta">公開日 <time datetime="2026-12-14">2026-12-14</time>　更新日 <time datetime="2026-12-14">2026-12-14</time>　<a href="/category/guide/">学習ロードマップ</a> / <a href="/category/javascript/">JavaScript</a></p>
+<p class="meta">公開日 <time datetime="2026-12-14">2026-12-14</time>　更新日 <time datetime="2026-12-15">2026-12-15</time>　<a href="/category/guide/">学習ロードマップ</a> / <a href="/category/javascript/">JavaScript</a></p>
 <p>この記事は 2026年12月14日 時点の情報です。紹介している手順記事は、それぞれの記事に書いた環境で実際に実行して確認しています。</p>
 <h2>結論：Node.jsで小さなファイルを動かすところから始め、モジュール、npm、非同期処理、サーバーの順に広げます</h2>
 <p>JavaScriptはブラウザの中で動く言語として知られていますが、Node.jsを入れると、ターミナルから <code>node ファイル名.js</code> で実行できるようになります。独学では、画面を作る前に、まずこの形で小さなプログラムを動かし、エラー文を読みながら直す練習をしておくと、あとで使うツールが増えても「どこで止まったのか」を切り分けやすくなります。</p>
@@ -42,7 +42,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 <tr><td>4. npmでパッケージを入れる</td><td><code>npm install</code> と package.json・package-lock.json の役割を知る</td><td><a href="/h-0033/">ERESOLVE</a>、<a href="/h-0034/">EACCES</a></td></tr>
 <tr><td>5. 非同期処理と fetch</td><td><code>async</code> / <code>await</code> で結果を待ち、JSONを受け取る</td><td><a href="/h-0039/"><code>Unexpected token &#x27;&lt;&#x27;</code></a></td></tr>
 <tr><td>6. Node.jsでサーバーを動かす</td><td>ポートを開いてリクエストに答え、止め方を知る</td><td><a href="/h-0038/">EADDRINUSE</a></td></tr>
-<tr><td>7. 画面を作るツールへ進む</td><td>Vite などの開発ツールで画面を作り、ビルドする</td><td><a href="/h-0065/">Vite + React の環境構築</a></td></tr>
+<tr><td>7. 画面を作るツールへ進む</td><td>Vite などの開発ツールで画面を作り、ビルドする</td><td><a href="/h-0065/">Vite + React の環境構築</a>、<a href="/h-0066/">Tailwind CSS の導入</a></td></tr>
 </tbody></table></div>
 <h2>ステップ1：Node.jsを入れて実行する</h2>
 <p>最初に、ターミナルで <code>node --version</code> と <code>npm --version</code> を実行します。両方のバージョン番号が表示されれば、Node.jsとnpmが使える状態です。表示されない場合は、Node.jsの公式サイトのダウンロードページで、使っているOSに合った方法を選んで入れます。</p>
@@ -96,7 +96,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 <p>画面づくりでエラーが出たときも、まずターミナルとブラウザの開発者ツールのエラー文を読み、どのステップの話なのか（モジュールの書き方か、パッケージのバージョンか、通信か）を切り分けると、調べる範囲が狭くなります。</p>
 <ul>
 <li>つまずきやすい所: 開発ツールの使い方とJavaScriptそのもののエラーを区別せずに調べることです。エラー文に出てくるファイル名が、自分で書いたものか、<code>node_modules</code> の中のものかを見ると切り分けやすくなります。</li>
-<li>このサイトの手順記事: <a href="/h-0065/">Vite + React の環境構築手順（npm create vite から build まで）</a>、<a href="/g-0003/">Web制作を独学で進める順番：HTML・CSS・JavaScriptから公開まで</a></li>
+<li>このサイトの手順記事: <a href="/h-0065/">Vite + React の環境構築手順（npm create vite から build まで）</a>、<a href="/h-0066/">Tailwind CSS v4 を Vite に導入する手順（クラスが効かない・could not determine executable to run の対処つき）</a>、<a href="/g-0003/">Web制作を独学で進める順番：HTML・CSS・JavaScriptから公開まで</a></li>
 </ul>
 <h2>独学で進めるか、スクールを使うか</h2>
 <p>JavaScriptとNode.jsは、公式ドキュメントが無料で公開されていて、このサイトの手順記事とあわせれば、独学でも1つずつ身につけられます。この記事の7つのステップも、自分のパソコンで小さなファイルを動かして確かめながら、独学のまま進めることを前提に並べています。</p>
@@ -118,7 +118,7 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 <li>MDN「フェッチ API の使用」: <a href="https://developer.mozilla.org/ja/docs/Web/API/Fetch_API/Using_Fetch">https://developer.mozilla.org/ja/docs/Web/API/Fetch_API/Using_Fetch</a></li>
 <li>Node.js「HTTP」: <a href="https://nodejs.org/api/http.html">https://nodejs.org/api/http.html</a></li>
 </ul>
-<h2>関連記事</h2><ul class="cards"><li><a href="/g-0003/">Web制作を独学で進める順番：HTML・CSS・JavaScriptから公開まで（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-22</span></li><li><a href="/g-0004/">プログラミングのエラーを自力で解決する調べ方の順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-23</span></li><li><a href="/h-0037/">JavaScriptで TypeError: Cannot read properties of undefined (reading &#x27;xxx&#x27;) が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-21</span></li><li><a href="/h-0905/">Node.jsで SyntaxError: Cannot use import statement outside a module が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-23</span></li><li><a href="/h-0036/">Node.jsで ReferenceError: require is not defined in ES module scope が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-20</span></li><li><a href="/h-0033/">npm install で ERESOLVE unable to resolve dependency tree が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-18</span></li><li><a href="/h-0034/">npm install -g で EACCES: permission denied が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-19</span></li><li><a href="/h-0039/">JavaScriptで SyntaxError: Unexpected token &#x27;&lt;&#x27;, &quot;&lt;!DOCTYPE &quot;... is not valid JSON が出たときの原因と直し方（fetch）【実行して確認】</a><span class="meta">更新日 2026-11-25</span></li><li><a href="/h-0038/">Node.jsで Error: listen EADDRINUSE: address already in use が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-24</span></li><li><a href="/h-0065/">Vite + React の環境構築手順（npm create vite から build まで）【実行して確認】</a><span class="meta">更新日 2026-12-02</span></li></ul>
+<h2>関連記事</h2><ul class="cards"><li><a href="/g-0003/">Web制作を独学で進める順番：HTML・CSS・JavaScriptから公開まで（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-22</span></li><li><a href="/g-0004/">プログラミングのエラーを自力で解決する調べ方の順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-23</span></li><li><a href="/h-0037/">JavaScriptで TypeError: Cannot read properties of undefined (reading &#x27;xxx&#x27;) が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-21</span></li><li><a href="/h-0905/">Node.jsで SyntaxError: Cannot use import statement outside a module が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-23</span></li><li><a href="/h-0036/">Node.jsで ReferenceError: require is not defined in ES module scope が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-20</span></li><li><a href="/h-0033/">npm install で ERESOLVE unable to resolve dependency tree が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-18</span></li><li><a href="/h-0034/">npm install -g で EACCES: permission denied が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-19</span></li><li><a href="/h-0039/">JavaScriptで SyntaxError: Unexpected token &#x27;&lt;&#x27;, &quot;&lt;!DOCTYPE &quot;... is not valid JSON が出たときの原因と直し方（fetch）【実行して確認】</a><span class="meta">更新日 2026-11-25</span></li><li><a href="/h-0038/">Node.jsで Error: listen EADDRINUSE: address already in use が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-24</span></li><li><a href="/h-0065/">Vite + React の環境構築手順（npm create vite から build まで）【実行して確認】</a><span class="meta">更新日 2026-12-02</span></li><li><a href="/h-0066/">Tailwind CSS v4 を Vite に導入する手順（クラスが効かない・could not determine executable to run の対処つき）【実行して確認】</a><span class="meta">更新日 2026-12-03</span></li></ul>
 </main>
 <footer><a href="/p-contact/">お問い合わせについて</a><a href="/p-ad-privacy/">広告の表示とプライバシーポリシー</a><a href="/p-about/">運営者情報とこのサイトの作り方</a><div>© 2026 動かして確かめるプログラミング帳</div></footer>
 </body></html>
