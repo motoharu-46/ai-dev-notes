@@ -22,14 +22,15 @@ footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid
 img{max-width:100%;height:auto}
 .code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
-</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Pythonで RecursionError: maximum recursion depth exceeded が出たときの原因と直し方【実行して確認】", "datePublished": "2026-11-16", "dateModified": "2026-11-16", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0011/"}</script>
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Pythonで RecursionError: maximum recursion depth exceeded が出たときの原因と直し方【実行して確認】", "datePublished": "2026-11-16", "dateModified": "2026-12-15", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0011/"}</script>
 </head><body>
 <header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
 <main>
 <h1>Pythonで RecursionError: maximum recursion depth exceeded が出たときの原因と直し方【実行して確認】</h1>
 <p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
-<p class="meta">公開日 <time datetime="2026-11-16">2026-11-16</time>　更新日 <time datetime="2026-11-16">2026-11-16</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/python/">Python</a></p>
-<p>この記事の手順は 2026年11月16日 に下記の環境で実際に実行して確認しました。</p>
+<p class="meta">公開日 <time datetime="2026-11-16">2026-11-16</time>　更新日 <time datetime="2026-12-15">2026-12-15</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/python/">Python</a></p>
+<p>再帰関数を書いて小さな数で試すと動くのに、大きな数を渡すと <code>RecursionError: maximum recursion depth exceeded</code> と長いトレースバックが出て止まってしまう人向けの記事です。エラーの読み方、上限まで達したかの確かめ方、ループへの書き換え方、<code>lru_cache</code> を付けても直らない理由が分かります。</p>
+<p>この記事の手順は 2026年12月15日 に下記の環境で実際に実行して確認しました。</p>
 <h2>結論：関数が自分自身を呼ぶ回数が上限（既定1000回）を超えたのが原因です。ループに書き換えるか、止まる条件を直すと解決します</h2>
 <p><code>RecursionError: maximum recursion depth exceeded</code> は、関数が自分自身を呼び出す「再帰」が深くなりすぎて、Pythonの上限（この環境では1000）を超えたときに出ます。原因は「止まる条件はあるが、入力が大きくて深くなりすぎた」か「止まる条件に一度も当てはまらず、無限に呼び続けている」かのどちらかです。この環境では、前者はループに書き換えて、後者は止まる条件を直して、どちらもエラーが消えることを確認しました。ループに書き換えた関数は次のとおりです。</p>
 <pre><code class="language-python">def total(n):
@@ -89,6 +90,37 @@ RecursionError: maximum recursion depth exceeded</code></pre>
 <pre><code class="language-text">$ python3 -c "import sys; print(sys.getrecursionlimit())"
 1000</code></pre>
 <p><code>total(5000)</code> は、<code>n</code> が0になるまで約5000回 <code>total</code> を呼び続ける必要があります。止まる条件は正しいのに、そこに着く前に上限の1000を超えてしまったのが原因です。<code>total(100)</code> が動いたのは、100回なら上限に届かないためです。</p>
+<p>上限があるのは、関数を呼ぶたびに「どこまで実行したか」を覚えておく領域が積み重なっていくためです。公式ドキュメントの <code>sys.setrecursionlimit</code> の説明にも、この上限は無限の再帰でPython自体がクラッシュするのを防ぐためのものだと書かれています。</p>
+<p>本当に上限まで達して止まったのかは、呼び出しの深さを数えて確かめられます。数える変数 <code>depth</code> を足した版で、100と5000を順に試しました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat depth.py
+import sys
+
+depth = 0
+
+
+def total(n):
+    global depth
+    depth += 1
+    if n == 0:
+        return 0
+    return n + total(n - 1)
+
+
+print("上限:", sys.getrecursionlimit())
+for n in (100, 5000):
+    depth = 0
+    try:
+        total(n)
+        print(f"total({n}) は成功。呼び出しの深さ: {depth}")
+    except RecursionError:
+        print(f"total({n}) は失敗。止まったときの深さ: {depth}")
+
+$ python3 depth.py
+上限: 1000
+total(100) は成功。呼び出しの深さ: 101
+total(5000) は失敗。止まったときの深さ: 999</code></pre>
+<p><code>total(100)</code> は深さ101で成功し、<code>total(5000)</code> は深さ999で止まりました。上限の1000に届いたところで止まっていることが分かります。</p>
 <h2>直し方：再帰をループに書き換える</h2>
 <p>再帰の深さが入力の大きさに比例して増える処理は、<code>for</code> ループに書き換えると、上限を気にせずに済みます。合計を入れる変数 <code>result</code> を用意して、1からnまで順に足していく形にしました。</p>
 <div class="code-label">実行ログ</div>
@@ -171,6 +203,48 @@ print(u.name)
 $ cd alt &amp;&amp; python3 user_fixed.py
 山田</code></pre>
 <ul>
+<li><strong><code>@lru_cache</code> を付けても、深さの問題は直りません。</strong> 再帰を速くする方法として <code>functools.lru_cache</code> がよく紹介されますが、これは一度計算した結果を覚えておく仕組みで、最初の計算で再帰が深くなることは変わりません。フィボナッチ数を求める関数で試すと、<code>fib(30)</code> はすぐに計算できた一方、<code>fib(5000)</code> は同じ <code>RecursionError</code> になりました。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cd alt &amp;&amp; cat fib_cache.py
+from functools import lru_cache
+
+
+@lru_cache(maxsize=None)
+def fib(n):
+    if n &lt; 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+
+print(fib(30))
+print(fib(5000))
+
+$ cd alt &amp;&amp; python3 fib_cache.py 2&gt;&amp;1 | head -n 1
+832040
+
+$ cd alt &amp;&amp; python3 fib_cache.py 2&gt;&amp;1 | tail -n 4
+    return fib(n - 1) + fib(n - 2)
+           ~~~^^^^^^^
+  [Previous line repeated 996 more times]
+RecursionError: maximum recursion depth exceeded</code></pre>
+<p>ループに書き換えると、<code>fib(5000)</code>（1045桁の数）まで計算できました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cd alt &amp;&amp; cat fib_loop.py
+def fib(n):
+    a, b = 0, 1
+    for _ in range(n):
+        a, b = b, a + b
+    return a
+
+
+print(fib(30))
+print(len(str(fib(5000))), "桁")
+
+$ cd alt &amp;&amp; python3 fib_loop.py
+832040
+1045 桁</code></pre>
+<ul>
 <li><strong>上限を引き上げる方法</strong> <code>sys.setrecursionlimit()</code> もあります。上限を10000にしたところ、再帰の版でも <code>total(5000)</code> が計算できました。ただし公式ドキュメントには、上限を高くしすぎるとPython自体がクラッシュすることがあると書かれています。入力がどこまで大きくなるか分からない処理では、まずループへの書き換えを検討してください。</li>
 </ul>
 <div class="code-label">実行ログ</div>
@@ -187,6 +261,7 @@ $ cd alt &amp;&amp; python3 user_fixed.py
 <li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a></li>
 <li><a href="/h-0006/">Pythonで TypeError: &#x27;NoneType&#x27; object is not subscriptable が出たときの原因と直し方</a></li>
 <li><a href="/h-0010/">Pythonで ImportError: cannot import name from partially initialized module（循環インポート）が出たときの原因と直し方</a></li>
+<li><a href="/h-0082/">AIが書いた正規表現をPythonでテストして確かめる方法（pytest・re.fullmatch・全角数字の落とし穴）</a>（再帰をループに書き換えたあと、同じ結果になるかを pytest で確かめるときに）</li>
 </ul>
 <h2>出典・参考にした公式ドキュメント</h2>
 <ul>
@@ -194,7 +269,7 @@ $ cd alt &amp;&amp; python3 user_fixed.py
 <li>Python 標準ライブラリ「sys」（getrecursionlimit・setrecursionlimit）: <a href="https://docs.python.org/ja/3/library/sys.html">https://docs.python.org/ja/3/library/sys.html</a></li>
 <li>Python 標準ライブラリ「組み込み関数」（property）: <a href="https://docs.python.org/ja/3/library/functions.html">https://docs.python.org/ja/3/library/functions.html</a></li>
 </ul>
-<h2>関連記事</h2><ul class="cards"><li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-17</span></li><li><a href="/h-0006/">Pythonで TypeError: &#x27;NoneType&#x27; object is not subscriptable が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-18</span></li><li><a href="/h-0010/">Pythonで ImportError: cannot import name from partially initialized module（循環インポート）が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-18</span></li><li><a href="/h-0012/">Pythonで json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0) が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-17</span></li><li><a href="/g-0005/">プログラミングの独学で挫折しそうなときの判断基準：独学を続けるか、スクールを使うか（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-30</span></li></ul>
+<h2>関連記事</h2><ul class="cards"><li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-17</span></li><li><a href="/h-0006/">Pythonで TypeError: &#x27;NoneType&#x27; object is not subscriptable が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-18</span></li><li><a href="/h-0010/">Pythonで ImportError: cannot import name from partially initialized module（循環インポート）が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-18</span></li><li><a href="/h-0082/">AIが書いた正規表現をPythonでテストして確かめる方法（pytest・re.fullmatch・全角数字の落とし穴）【実行して確認】</a><span class="meta">更新日 2026-12-09</span></li><li><a href="/g-0005/">プログラミングの独学で挫折しそうなときの判断基準：独学を続けるか、スクールを使うか（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-30</span></li></ul>
 </main>
 <footer><a href="/p-contact/">お問い合わせについて</a><a href="/p-ad-privacy/">広告の表示とプライバシーポリシー</a><a href="/p-about/">運営者情報とこのサイトの作り方</a><div>© 2026 動かして確かめるプログラミング帳</div></footer>
 </body></html>
