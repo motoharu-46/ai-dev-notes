@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pythonで AttributeError: &#x27;str&#x27; object has no attribute が出たときの原因と直し方【実行して確認】 | 動かして確かめるプログラミング帳</title>
+<meta name="description" content="AttributeError: &#x27;str&#x27; object has no attribute &#x27;get&#x27; などの原因と直し方を、Ubuntu 24.04・Python 3.13.18で実際に実行して確認しました。実行ログつき。">
+<link rel="canonical" href="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0014/">
+<meta property="og:title" content="Pythonで AttributeError: &#x27;str&#x27; object has no attribute が出たときの原因と直し方【実行して確認】"><meta property="og:description" content="AttributeError: &#x27;str&#x27; object has no attribute &#x27;get&#x27; などの原因と直し方を、Ubuntu 24.04・Python 3.13.18で実際に実行して確認しました。実行ログつき。">
+<meta property="og:url" content="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0014/"><meta property="og:site_name" content="動かして確かめるプログラミング帳"><meta property="og:type" content="article">
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--line:#e3e3e8;--accent:#0b62d6;--soft:#f5f6f8}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececf0;--muted:#a1a1a8;--line:#333338;--accent:#6aa8ff;--soft:#202024}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.85 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+a{color:var(--accent)}header,main,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:20px;padding-bottom:12px;border-bottom:1px solid var(--line)}header a{color:var(--fg);text-decoration:none;font-weight:700}
+nav{font-size:14px;margin-top:6px}nav a{margin-right:12px;color:var(--muted)}
+h1{font-size:1.55rem;line-height:1.4;margin:24px 0 8px}h2{font-size:1.25rem;margin-top:2.2em;padding-bottom:4px;border-bottom:2px solid var(--line)}h3{font-size:1.08rem;margin-top:1.8em}
+.meta{color:var(--muted);font-size:13px}.pr-note{color:var(--muted);font-size:12px;margin:4px 0 0}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:1em 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{margin:1em 0;padding:8px 14px;border-left:4px solid var(--line);color:var(--muted)}
+.cards{list-style:none;padding:0}.cards li{padding:10px 0;border-bottom:1px solid var(--line)}.cards .meta{display:block}
+footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}footer a{color:var(--muted);margin-right:12px}
+img{max-width:100%;height:auto}
+.code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Pythonで AttributeError: 'str' object has no attribute が出たときの原因と直し方【実行して確認】", "datePublished": "2026-12-18", "dateModified": "2026-12-18", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0014/"}</script>
+</head><body>
+<header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
+<main>
+<h1>Pythonで AttributeError: &#x27;str&#x27; object has no attribute が出たときの原因と直し方【実行して確認】</h1>
+<p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
+<p class="meta">公開日 <time datetime="2026-12-18">2026-12-18</time>　更新日 <time datetime="2026-12-18">2026-12-18</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/python/">Python</a></p>
+<p>辞書やリストのつもりで変数を使ったら、<code>AttributeError: &#x27;str&#x27; object has no attribute &#x27;get&#x27;</code> や <code>&#x27;append&#x27;</code> と出て止まってしまった人向けの記事です。エラー文の読み方、変数の中身が本当は何なのかを確かめる方法、JSONファイルの読み込み忘れ・文字列へのappend・メソッド名の間違い・変数の上書きそれぞれの直し方が分かります。</p>
+<p>この記事の手順は 2026年12月18日 に下記の環境で実際に実行して確認しました。</p>
+<h2>結論：変数の中身が文字列（str）なのに、文字列にはないメソッドを呼んだのが原因です。type() で中身を確かめ、辞書やリストにしてから使うと直ります</h2>
+<p><code>&#x27;str&#x27; object has no attribute &#x27;get&#x27;</code> は、「文字列には <code>get</code> というメソッドがありません」という意味です。辞書のつもりだった変数に、実際には文字列が入っていると起きます。この環境では、JSONファイルを <code>f.read()</code> で読んだだけの変数に <code>.get()</code> を呼ぶとこのエラーになり、<code>json.load()</code> で辞書に変換してから使うことで、名前を取り出せました。</p>
+<pre><code class="language-python">import json
+
+with open("settings.json", encoding="utf-8") as f:
+    config = json.load(f)
+
+print(type(config))
+print("名前:", config.get("name"))</code></pre>
+<h2>検証環境</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>項目</th><th>バージョン</th></tr></thead><tbody>
+<tr><td>OS</td><td>Ubuntu 24.04.5 LTS</td></tr>
+<tr><td>Python</td><td>Python 3.13.18</td></tr>
+</tbody></table></div>
+<p>お使いの環境（OS・バージョン）が違うと、出力やエラー文が少し変わることがあります。</p>
+<h2>エラーの再現：JSONの設定ファイルから名前を取り出すと止まる</h2>
+<p>名前やテーマを書いたJSONの設定ファイルを読み込み、辞書の <code>get()</code> で名前を取り出すプログラムを書きました。ファイルの中身は正しいJSONです。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat settings.json
+{"name": "山田", "theme": "dark"}
+
+$ cat show_name.py
+with open("settings.json", encoding="utf-8") as f:
+    config = f.read()
+
+print("名前:", config.get("name"))</code></pre>
+<p>実行すると、次のエラーになりました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ python3 show_name.py
+Traceback (most recent call last):
+  File "/tmp/run-h-0014/show_name.py", line 4, in &lt;module&gt;
+    print("名前:", config.get("name"))
+                   ^^^^^^^^^^
+AttributeError: 'str' object has no attribute 'get'</code></pre>
+<p>エラー文は下から読みます。最後の行の <code>&#x27;str&#x27; object</code> が「この変数の中身は文字列だった」、<code>has no attribute &#x27;get&#x27;</code> が「文字列には get がない」という意味です。その上の <code>^^^^^^^^^^</code> の印は、<code>config.get</code> の部分で止まったことを示しています。</p>
+<h2>原因：f.read() で読んだ中身は、JSONでもただの文字列</h2>
+<p><code>f.read()</code> は、ファイルの中身を<strong>そのままの文字列</strong>として返します。ファイルにJSONが書かれていても、自動で辞書にはなりません。見た目は辞書と同じでも、Pythonから見ると <code>{</code> や <code>&quot;</code> が並んだ文字の列です。</p>
+<p>変数の中身を確かめるには、<code>type()</code> で型を、<code>repr()</code> で中身を、<code>hasattr()</code> でそのメソッドがあるかを表示します。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat check_type.py
+with open("settings.json", encoding="utf-8") as f:
+    config = f.read()
+
+print(type(config))
+print(repr(config))
+print(hasattr(config, "get"))
+
+$ python3 check_type.py
+&lt;class 'str'&gt;
+'{"name": "山田", "theme": "dark"}\n'
+False</code></pre>
+<p><code>type()</code> の結果が `<class 'str'><code>（文字列）で、</code>repr()<code> の表示は全体が </code>'<code> で囲まれ、最後に改行の </code>\n<code> まで入っていました。</code>hasattr(config, "get")<code> は </code>False<code> で、文字列に </code>get<code> がないことが分かります。AttributeError が出たら、まずエラー文の </code>'str'` の部分を見て、思っていた型と違わないかを確かめるのが近道です。</p>
+<h2>直し方：json.load() で辞書に変換してから使う</h2>
+<p>JSONファイルは <code>json.load()</code> で読み込みます。JSONの文字列を辞書（<code>dict</code>）に変換して返してくれます。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat show_name_fixed.py
+import json
+
+with open("settings.json", encoding="utf-8") as f:
+    config = json.load(f)
+
+print(type(config))
+print("名前:", config.get("name"))
+
+$ python3 show_name_fixed.py
+&lt;class 'dict'&gt;
+名前: 山田</code></pre>
+<p>型が `<class 'dict'><code> になり、</code>get()<code> で名前を取り出せました。すでに文字列として読んだ後なら、</code>json.loads(文字列)` でも辞書に変換できます。読み込んだ文字列が空だったり形式が違ったりして変換で止まる場合は、<a href="/h-0012/">Pythonで json.decoder.JSONDecodeError: Expecting value が出たときの原因と直し方</a> をご覧ください。</p>
+<h2>うまくいかないとき</h2>
+<p>同じ <code>&#x27;str&#x27; object has no attribute</code> でも、原因はJSONだけではありません。この環境で実行して確認した、よくあるパターンです。</p>
+<ul>
+<li><strong>文字列に append した</strong>: リストのつもりで <code>tags = &quot;python&quot;</code> と書くと、<code>append</code> で止まります。<code>[]</code> で囲んでリストにすると、要素を足せました。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cd alt &amp;&amp; cat add_tag.py
+tags = "python"
+tags.append("json")
+print(tags)
+
+$ cd alt &amp;&amp; python3 add_tag.py
+Traceback (most recent call last):
+  File "/tmp/run-h-0014/alt/add_tag.py", line 2, in &lt;module&gt;
+    tags.append("json")
+    ^^^^^^^^^^^
+AttributeError: 'str' object has no attribute 'append'
+
+$ cd alt &amp;&amp; cat add_tag_fixed.py
+tags = ["python"]
+tags.append("json")
+print(tags)
+
+$ cd alt &amp;&amp; python3 add_tag_fixed.py
+['python', 'json']</code></pre>
+<ul>
+<li><strong>メソッド名を間違えた</strong>: 大文字にするメソッドは <code>upper()</code> ですが、<code>uppercase()</code> と書くと同じエラーになります。この例では Python が正しい名前を提案しなかったため、<code>dir(str)</code> で文字列が持っているメソッドの一覧から探すと、<code>upper</code> が見つかりました。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cd alt &amp;&amp; cat typo.py
+title = "hello"
+print(title.uppercase())
+
+$ cd alt &amp;&amp; python3 typo.py
+Traceback (most recent call last):
+  File "/tmp/run-h-0014/alt/typo.py", line 2, in &lt;module&gt;
+    print(title.uppercase())
+          ^^^^^^^^^^^^^^^
+AttributeError: 'str' object has no attribute 'uppercase'
+
+$ cd alt &amp;&amp; cat methods.py
+print([m for m in dir(str) if "upper" in m])
+
+$ cd alt &amp;&amp; python3 methods.py
+['isupper', 'upper']</code></pre>
+<ul>
+<li><strong>ファイルの変数を文字列で上書きした</strong>: <code>f = f.read()</code> のように同じ名前に読み込んだ中身を入れると、<code>f</code> はもうファイルではなく文字列です。その後の <code>f.readlines()</code> で止まりました。上書きせずにファイルから直接 <code>readlines()</code> を呼ぶと、行のリストが取れました。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cd alt &amp;&amp; cat reuse.py
+with open("memo.txt", encoding="utf-8") as f:
+    f = f.read()
+    lines = f.readlines()
+print(lines)
+
+$ cd alt &amp;&amp; python3 reuse.py
+Traceback (most recent call last):
+  File "/tmp/run-h-0014/alt/reuse.py", line 3, in &lt;module&gt;
+    lines = f.readlines()
+            ^^^^^^^^^^^
+AttributeError: 'str' object has no attribute 'readlines'
+
+$ cd alt &amp;&amp; cat reuse_fixed.py
+with open("memo.txt", encoding="utf-8") as f:
+    lines = f.readlines()
+print(lines)
+
+$ cd alt &amp;&amp; python3 reuse_fixed.py
+['買い物\n', '掃除\n']</code></pre>
+<ul>
+<li><code>&#x27;NoneType&#x27; object has no attribute</code> のように、<code>str</code> 以外の型の名前が出ている場合は、その型の変数に何が入っているかを同じく <code>type()</code> で確かめます。<code>None</code> が入っていて止まる場合の考え方は、<a href="/h-0006/">Pythonで TypeError: &#x27;NoneType&#x27; object is not subscriptable が出たときの原因と直し方</a> が参考になります。</li>
+</ul>
+<p>独学で行き詰まったときに、講座で体系的に学び直したい場合は、オンラインのプログラミングスクールもあります。</p>
+<a href="https://px.a8.net/svt/ejp?a8mat=4BGGBN+16V93U+5IZ2+5YRHE" rel="nofollow">『デイトラ』で仕事につながるWebスキルを身につけよう！</a>
+<img border="0" width="1" height="1" src="https://www11.a8.net/0.gif?a8mat=4BGGBN+16V93U+5IZ2+5YRHE" alt="">
+<h2>まとめ</h2>
+<p><code>AttributeError: &#x27;str&#x27; object has no attribute</code> は、文字列の変数に、文字列にはないメソッドを呼んだときに出るエラーです。この環境では、<code>type()</code> と <code>repr()</code> で中身が文字列だと確かめ、JSONファイルは <code>json.load()</code> で辞書に、追加したい値は <code>[]</code> でリストにすることで直りました。メソッド名が分からないときは <code>dir()</code> で一覧を見ると探せます。</p>
+<h3>この手順の次に読む記事</h3>
+<ul>
+<li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a></li>
+<li><a href="/h-0012/">Pythonで json.decoder.JSONDecodeError: Expecting value が出たときの原因と直し方</a></li>
+<li><a href="/h-0006/">Pythonで TypeError: &#x27;NoneType&#x27; object is not subscriptable が出たときの原因と直し方</a></li>
+<li><a href="/h-0013/">Pythonで ValueError: invalid literal for int() with base 10 が出たときの原因と直し方</a></li>
+</ul>
+<h2>出典・参考にした公式ドキュメント</h2>
+<ul>
+<li>Python 標準ライブラリ「組み込み例外」（AttributeError）: <a href="https://docs.python.org/ja/3/library/exceptions.html">https://docs.python.org/ja/3/library/exceptions.html</a></li>
+<li>Python 標準ライブラリ「json」（json.load・json.loads）: <a href="https://docs.python.org/ja/3/library/json.html">https://docs.python.org/ja/3/library/json.html</a></li>
+<li>Python 標準ライブラリ「組み込み関数」（type・repr・hasattr・dir）: <a href="https://docs.python.org/ja/3/library/functions.html">https://docs.python.org/ja/3/library/functions.html</a></li>
+<li>Python 標準ライブラリ「組み込み型」（str.upper・list.append）: <a href="https://docs.python.org/ja/3/library/stdtypes.html">https://docs.python.org/ja/3/library/stdtypes.html</a></li>
+</ul>
+<h2>関連記事</h2><ul class="cards"><li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-17</span></li><li><a href="/h-0012/">Pythonで json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0) が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-12-17</span></li><li><a href="/h-0006/">Pythonで TypeError: &#x27;NoneType&#x27; object is not subscriptable が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-18</span></li><li><a href="/h-0013/">Pythonで ValueError: invalid literal for int() with base 10 が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-12-17</span></li><li><a href="/g-0005/">プログラミングの独学で挫折しそうなときの判断基準：独学を続けるか、スクールを使うか（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-30</span></li></ul>
+</main>
+<footer><a href="/p-contact/">お問い合わせについて</a><a href="/p-ad-privacy/">広告の表示とプライバシーポリシー</a><a href="/p-about/">運営者情報とこのサイトの作り方</a><div>© 2026 動かして確かめるプログラミング帳</div></footer>
+</body></html>
