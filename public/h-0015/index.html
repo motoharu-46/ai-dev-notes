@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>matplotlibで日本語が文字化けする（四角になる・Glyph missing from font）ときの原因と直し方【実行して確認】 | 動かして確かめるプログラミング帳</title>
+<meta name="description" content="matplotlib の日本語が四角になり Glyph missing from font(s) DejaVu Sans が出る原因と直し方を、matplotlib 3.11.2で実際に実行して確認しました。実行ログつき。">
+<link rel="canonical" href="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0015/">
+<meta property="og:title" content="matplotlibで日本語が文字化けする（四角になる・Glyph missing from font）ときの原因と直し方【実行して確認】"><meta property="og:description" content="matplotlib の日本語が四角になり Glyph missing from font(s) DejaVu Sans が出る原因と直し方を、matplotlib 3.11.2で実際に実行して確認しました。実行ログつき。">
+<meta property="og:url" content="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0015/"><meta property="og:site_name" content="動かして確かめるプログラミング帳"><meta property="og:type" content="article">
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--line:#e3e3e8;--accent:#0b62d6;--soft:#f5f6f8}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececf0;--muted:#a1a1a8;--line:#333338;--accent:#6aa8ff;--soft:#202024}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.85 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+a{color:var(--accent)}header,main,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:20px;padding-bottom:12px;border-bottom:1px solid var(--line)}header a{color:var(--fg);text-decoration:none;font-weight:700}
+nav{font-size:14px;margin-top:6px}nav a{margin-right:12px;color:var(--muted)}
+h1{font-size:1.55rem;line-height:1.4;margin:24px 0 8px}h2{font-size:1.25rem;margin-top:2.2em;padding-bottom:4px;border-bottom:2px solid var(--line)}h3{font-size:1.08rem;margin-top:1.8em}
+.meta{color:var(--muted);font-size:13px}.pr-note{color:var(--muted);font-size:12px;margin:4px 0 0}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:1em 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{margin:1em 0;padding:8px 14px;border-left:4px solid var(--line);color:var(--muted)}
+.cards{list-style:none;padding:0}.cards li{padding:10px 0;border-bottom:1px solid var(--line)}.cards .meta{display:block}
+footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}footer a{color:var(--muted);margin-right:12px}
+img{max-width:100%;height:auto}
+.code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "matplotlibで日本語が文字化けする（四角になる・Glyph missing from font）ときの原因と直し方【実行して確認】", "datePublished": "2026-12-21", "dateModified": "2026-12-21", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0015/"}</script>
+</head><body>
+<header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
+<main>
+<h1>matplotlibで日本語が文字化けする（四角になる・Glyph missing from font）ときの原因と直し方【実行して確認】</h1>
+<p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
+<p class="meta">公開日 <time datetime="2026-12-21">2026-12-21</time>　更新日 <time datetime="2026-12-21">2026-12-21</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/python/">Python</a></p>
+<p>matplotlib でグラフを作ったら、タイトルや軸の日本語が「□□」のような四角（豆腐）になり、<code>UserWarning: Glyph 26376 ... missing from font(s) DejaVu Sans.</code> という警告がたくさん出た人向けの記事です。警告文の読み方、いま使われているフォントと入っている日本語フォントを確かめる方法、フォントを指定する正しい場所と、よくある指定の間違いが分かります。</p>
+<p>この記事の手順は 2026年12月21日 に下記の環境で実際に実行して確認しました。</p>
+<h2>結論：日本語の文字が入っていないフォント（DejaVu Sans）で描いているのが原因です。グラフを作る前に日本語フォントを指定すると直ります</h2>
+<p>matplotlib は、何も指定しないと DejaVu Sans という英語用のフォントで文字を描きます。このフォントには日本語の文字がないため、四角になります。この環境では、グラフを作る前に <code>plt.rcParams[&quot;font.family&quot;]</code> に入っている日本語フォント（IPAGothic）の名前を指定すると、警告が消え、画像の日本語も正しく表示されました。</p>
+<pre><code class="language-python">import matplotlib.pyplot as plt
+
+# 日本語の文字が入ったフォントを指定する（グラフを作る前に書く）
+plt.rcParams["font.family"] = "IPAGothic"</code></pre>
+<h2>検証環境</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>項目</th><th>バージョン</th></tr></thead><tbody>
+<tr><td>OS</td><td>Ubuntu 24.04.5 LTS</td></tr>
+<tr><td>Python</td><td>Python 3.13.18</td></tr>
+<tr><td>matplotlib</td><td>matplotlib 3.11.2</td></tr>
+</tbody></table></div>
+<p>matplotlib は venv（仮想環境）に <code>pip install matplotlib</code> で入れました。お使いの環境（OS・バージョン・入っているフォント）が違うと、出力やフォント名が少し変わることがあります。</p>
+<h2>エラーの再現：月別の売上の棒グラフを日本語で作る</h2>
+<p>月ごとの売上を棒グラフにして、画像ファイルに保存する短いプログラムを用意しました。軸の「1月」やタイトルの「月別の売上」に日本語を使っています。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat plot.py
+import matplotlib.pyplot as plt
+
+months = ["1月", "2月", "3月"]
+sales = [120, 150, 90]
+
+plt.bar(months, sales)
+plt.title("月別の売上")
+plt.savefig("sales.png")
+print("保存しました: sales.png")</code></pre>
+<p>実行すると、画像は保存されたものの、次の警告がたくさん出ました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ .venv/bin/python plot.py
+/tmp/run-h-0015/plot.py:8: UserWarning: Glyph 26376 (\N{CJK UNIFIED IDEOGRAPH-6708}) missing from font(s) DejaVu Sans.
+  plt.savefig("sales.png")
+/tmp/run-h-0015/plot.py:8: UserWarning: Glyph 21029 (\N{CJK UNIFIED IDEOGRAPH-5225}) missing from font(s) DejaVu Sans.
+  plt.savefig("sales.png")
+/tmp/run-h-0015/plot.py:8: UserWarning: Glyph 12398 (\N{HIRAGANA LETTER NO}) missing from font(s) DejaVu Sans.
+  plt.savefig("sales.png")
+/tmp/run-h-0015/plot.py:8: UserWarning: Glyph 22770 (\N{CJK UNIFIED IDEOGRAPH-58F2}) missing from font(s) DejaVu Sans.
+  plt.savefig("sales.png")
+/tmp/run-h-0015/plot.py:8: UserWarning: Glyph 19978 (\N{CJK UNIFIED IDEOGRAPH-4E0A}) missing from font(s) DejaVu Sans.
+  plt.savefig("sales.png")
+保存しました: sales.png</code></pre>
+<p>保存された画像を開くと、タイトルと「月」の部分が四角になっていました。警告文の <code>Glyph 26376 (\N{CJK UNIFIED IDEOGRAPH-6708})</code> は「月」の文字のことで、<code>missing from font(s) DejaVu Sans</code> は「DejaVu Sans というフォントにこの文字がない」という意味です。日本語の文字ごとに1つずつ警告が出るため、文字の種類が多いほど警告も増えます。エラーではなく警告なので、プログラムは止まらずに最後まで動きます。</p>
+<h2>原因：使われているフォントに日本語の文字が入っていない</h2>
+<p>フォントは、文字ごとの形（グリフ）を集めたものです。フォントにない文字は描けないので、代わりに四角が描かれます。matplotlib がいまどのフォントを使っているかと、この環境に日本語フォントがあるかを、短いスクリプトで確かめました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat check_font.py
+import matplotlib.pyplot as plt
+from matplotlib import font_manager
+
+# いま指定されているフォントと、実際に使われるフォントファイルを表示する
+family = plt.rcParams["font.family"]
+print("font.family:", family)
+prop = font_manager.FontProperties(family=family)
+print("使われるフォント:", font_manager.findfont(prop))
+
+# この環境に入っている日本語フォントの名前を表示する
+names = sorted({f.name for f in font_manager.fontManager.ttflist if "IPA" in f.name})
+print("日本語フォントの候補:", names)
+
+$ .venv/bin/python check_font.py
+font.family: ['sans-serif']
+使われるフォント: /tmp/run-h-0015/.venv/lib/python3.13/site-packages/matplotlib/mpl-data/fonts/ttf/DejaVuSans.ttf
+日本語フォントの候補: ['IPAGothic', 'IPAPGothic']</code></pre>
+<p>指定は <code>sans-serif</code>（特に決めていない）で、実際には matplotlib に付いてくる <code>DejaVuSans.ttf</code> が使われていました。一方で、この環境には <code>IPAGothic</code> という日本語フォントが入っていることも分かりました。OS にどんな日本語フォントがあるかは、<code>fc-list</code> コマンドでも確かめられます。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ fc-list :lang=ja family
+Unifont\-JP
+IPAGothic,IPAゴシック
+WenQuanYi Zen Hei Mono,文泉驛等寬正黑,文泉驿等宽正黑
+IPAPGothic,IPA Pゴシック,䥐䅐䝯瑨楣
+Unifont Sample
+WenQuanYi Zen Hei Sharp,文泉驛點陣正黑,文泉驿点阵正黑
+WenQuanYi Zen Hei,文泉驛正黑,文泉驿正黑
+Unifont</code></pre>
+<p>日本語フォントが入っていても、matplotlib は自分から日本語フォントに切り替えてはくれません。使うフォントの名前を、こちらで指定する必要があります。</p>
+<h2>直し方：グラフを作る前に日本語フォントを指定する</h2>
+<p><code>plt.rcParams[&quot;font.family&quot;]</code> に、上で確かめた日本語フォントの名前（ここでは <code>IPAGothic</code>）を入れます。グラフを作る<strong>前</strong>に書くのがポイントです。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat plot_fixed.py
+import matplotlib.pyplot as plt
+
+# 日本語の文字が入ったフォントを指定する（グラフを作る前に書く）
+plt.rcParams["font.family"] = "IPAGothic"
+
+months = ["1月", "2月", "3月"]
+sales = [120, 150, 90]
+
+plt.bar(months, sales)
+plt.title("月別の売上")
+plt.savefig("sales_fixed.png")
+print("保存しました: sales_fixed.png")
+
+$ .venv/bin/python plot_fixed.py
+保存しました: sales_fixed.png
+
+$ ls sales.png sales_fixed.png
+sales.png
+sales_fixed.png</code></pre>
+<p>警告が1つも出なくなり、保存した画像を開くと、タイトルと軸の日本語が正しく表示されていました。<code>fc-list</code> で表示された名前のうち、カンマの前の英語の名前（<code>IPAGothic</code>）を使います。<code>IPAゴシック</code> のような日本語の名前ではありません。</p>
+<h2>うまくいかないとき</h2>
+<ul>
+<li><strong>入っていないフォント名を指定した</strong>: ネットの例をそのまま写して、この環境にないフォント名を指定すると、<code>findfont: Font family &#x27;Noto Sans CJK JP&#x27; not found.</code> という表示がたくさん出て、結局 DejaVu Sans で描かれました。同じ行がたくさん出るので、<code>sort | uniq -c</code> で数えてまとめています。フォント名は、上の <code>check_font.py</code> や <code>fc-list</code> で、自分の環境に入っている名前を確かめてから指定します。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cd alt &amp;&amp; cat wrong_name.py
+import matplotlib.pyplot as plt
+
+plt.rcParams["font.family"] = "Noto Sans CJK JP"
+
+plt.bar(["1月"], [120])
+plt.savefig("wrong.png")
+print("保存しました: wrong.png")
+
+$ cd alt &amp;&amp; ../.venv/bin/python wrong_name.py 2&gt;&amp;1 | sort | uniq -c
+      1   plt.savefig("wrong.png")
+      1 /tmp/run-h-0015/alt/wrong_name.py:6: UserWarning: Glyph 26376 (\N{CJK UNIFIED IDEOGRAPH-6708}) missing from font(s) DejaVu Sans.
+     72 findfont: Font family 'Noto Sans CJK JP' not found.
+      1 保存しました: wrong.png</code></pre>
+<ul>
+<li><strong>グラフを作った後にフォントを指定した</strong>: <code>plt.title()</code> などで文字を作った後に <code>rcParams</code> を変えても、すでに作った文字には効きませんでした。フォントの指定は、文字を作るときに読み込まれるためです。指定はファイルの先頭（<code>import</code> のすぐ後）にまとめて書くと確実です。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cd alt &amp;&amp; cat late_setting.py
+import matplotlib.pyplot as plt
+
+plt.bar(["1月", "2月"], [120, 150])
+plt.title("月別の売上")
+
+plt.rcParams["font.family"] = "IPAGothic"
+plt.savefig("late.png")
+print("保存しました: late.png")
+
+$ cd alt &amp;&amp; ../.venv/bin/python late_setting.py
+/tmp/run-h-0015/alt/late_setting.py:7: UserWarning: Glyph 26376 (\N{CJK UNIFIED IDEOGRAPH-6708}) missing from font(s) DejaVu Sans.
+  plt.savefig("late.png")
+/tmp/run-h-0015/alt/late_setting.py:7: UserWarning: Glyph 21029 (\N{CJK UNIFIED IDEOGRAPH-5225}) missing from font(s) DejaVu Sans.
+  plt.savefig("late.png")
+/tmp/run-h-0015/alt/late_setting.py:7: UserWarning: Glyph 12398 (\N{HIRAGANA LETTER NO}) missing from font(s) DejaVu Sans.
+  plt.savefig("late.png")
+/tmp/run-h-0015/alt/late_setting.py:7: UserWarning: Glyph 22770 (\N{CJK UNIFIED IDEOGRAPH-58F2}) missing from font(s) DejaVu Sans.
+  plt.savefig("late.png")
+/tmp/run-h-0015/alt/late_setting.py:7: UserWarning: Glyph 19978 (\N{CJK UNIFIED IDEOGRAPH-4E0A}) missing from font(s) DejaVu Sans.
+  plt.savefig("late.png")
+保存しました: late.png</code></pre>
+<ul>
+<li>日本語フォントが1つも入っていない環境では、<code>fc-list :lang=ja family</code> に何も表示されません。その場合は、OS のパッケージ管理（Ubuntu なら apt）で日本語フォントを入れる必要があります。この記事では、フォントを新しく入れる手順は実行して確かめていません。お使いの OS の公式ドキュメントをご確認ください。</li>
+</ul>
+<p>独学で行き詰まったときに、講座で体系的に学び直したい場合は、オンラインのプログラミングスクールもあります。</p>
+<a href="https://px.a8.net/svt/ejp?a8mat=4BGGBN+16V93U+5IZ2+5YRHE" rel="nofollow">『デイトラ』で仕事につながるWebスキルを身につけよう！</a>
+<img border="0" width="1" height="1" src="https://www11.a8.net/0.gif?a8mat=4BGGBN+16V93U+5IZ2+5YRHE" alt="">
+<h2>まとめ</h2>
+<p>matplotlib で日本語が四角になり <code>Glyph ... missing from font(s) DejaVu Sans</code> が出るのは、日本語の文字がない DejaVu Sans で描いているためです。この環境では、<code>check_font.py</code> や <code>fc-list</code> で入っている日本語フォントの名前を確かめ、グラフを作る前に <code>plt.rcParams[&quot;font.family&quot;] = &quot;IPAGothic&quot;</code> と指定すると、警告が消えて日本語が表示されました。</p>
+<h3>この手順の次に読む記事</h3>
+<ul>
+<li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a></li>
+<li><a href="/h-0008/">pandasで SettingWithCopyWarning が出たときの原因と消し方（.copy() と .loc）</a>（グラフにする前のデータの加工で出る警告）</li>
+<li><a href="/h-0004/">Pythonで SyntaxError: invalid non-printable character U+3000 が出たときの原因と直し方（全角スペース）</a></li>
+<li><a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）</a>（matplotlib が見つからないとき）</li>
+</ul>
+<h2>出典・参考にした公式ドキュメント</h2>
+<ul>
+<li>PyPI「matplotlib」（パッケージの公式ページ）: <a href="https://pypi.org/project/matplotlib/">https://pypi.org/project/matplotlib/</a></li>
+<li>Python 標準ライブラリ「warnings」（警告の仕組み）: <a href="https://docs.python.org/ja/3/library/warnings.html">https://docs.python.org/ja/3/library/warnings.html</a></li>
+</ul>
+<h2>関連記事</h2><ul class="cards"><li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-17</span></li><li><a href="/h-0008/">pandasで SettingWithCopyWarning が出たときの原因と消し方（.copy() と .loc）【実行して確認】</a><span class="meta">更新日 2026-12-16</span></li><li><a href="/h-0004/">Pythonで SyntaxError: invalid non-printable character U+3000 が出たときの原因と直し方（全角スペース）【実行して確認】</a><span class="meta">更新日 2026-12-19</span></li><li><a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）【実行して確認】</a><span class="meta">更新日 2026-11-18</span></li><li><a href="/g-0005/">プログラミングの独学で挫折しそうなときの判断基準：独学を続けるか、スクールを使うか（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-30</span></li></ul>
+</main>
+<footer><a href="/p-contact/">お問い合わせについて</a><a href="/p-ad-privacy/">広告の表示とプライバシーポリシー</a><a href="/p-about/">運営者情報とこのサイトの作り方</a><div>© 2026 動かして確かめるプログラミング帳</div></footer>
+</body></html>
