@@ -22,19 +22,19 @@ footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid
 img{max-width:100%;height:auto}
 .code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
-</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）【実行して確認】", "datePublished": "2026-11-07", "dateModified": "2026-11-18", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0902/"}</script>
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）【実行して確認】", "datePublished": "2026-11-07", "dateModified": "2026-12-21", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0902/"}</script>
 </head><body>
 <header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
 <main>
 <h1>Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）【実行して確認】</h1>
 <p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
-<p class="meta">公開日 <time datetime="2026-11-07">2026-11-07</time>　更新日 <time datetime="2026-11-18">2026-11-18</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/python/">Python</a></p>
-<p>この記事の手順は 2026年11月18日 に下記の環境で実際に実行して確認しました。</p>
+<p class="meta">公開日 <time datetime="2026-11-07">2026-11-07</time>　更新日 <time datetime="2026-12-21">2026-12-21</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/python/">Python</a></p>
+<p>この記事の手順は 2026年12月21日 に下記の環境で実際に実行して確認しました。</p>
 <h2>結論：動かしているPythonと、モジュールを入れたPythonが別物です</h2>
 <p>「インストールしたのに <code>ModuleNotFoundError: No module named &#x27;requests&#x27;</code> が出る」ときは、スクリプトを動かしているPythonに、そのモジュールが入っていません。仮想環境（venv）を使っている場合、パソコン全体のPythonに入れたモジュールは、仮想環境からは見えません。この環境では、仮想環境のPythonで <code>python -m pip install requests</code> を実行したところ、エラーが消えました。</p>
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ .venv/bin/python -m pip install requests 2&gt;&amp;1 | grep Successfully
-Successfully installed certifi-2026.10.23 charset_normalizer-3.5.2 idna-3.20 requests-2.34.2 urllib3-2.8.0</code></pre>
+Successfully installed certifi-2026.11.20 charset_normalizer-3.5.3 idna-3.22 requests-2.34.2 urllib3-2.8.1</code></pre>
 <h2>検証環境</h2>
 <div class="table-wrap"><table>
 <thead><tr><th>項目</th><th>バージョン</th></tr></thead><tbody>
@@ -58,7 +58,7 @@ requests 2.34.2</code></pre>
 
 $ .venv/bin/python check_requests.py
 Traceback (most recent call last):
-  File "/home/dev/work/venv-demo/check_requests.py", line 1, in &lt;module&gt;
+  File "/tmp/run-h-0902/check_requests.py", line 1, in &lt;module&gt;
     import requests
 ModuleNotFoundError: No module named 'requests'</code></pre>
 <p>同じスクリプトなのに、仮想環境のPythonでは <code>ModuleNotFoundError</code> になりました。</p>
@@ -72,22 +72,22 @@ pip     26.2.2</code></pre>
 <p>どのPythonが動いているかは、<code>sys.executable</code> で確かめられます。<code>python3</code> はパソコン全体のPython、<code>.venv/bin/python</code> は仮想環境のPythonで、別のものです。</p>
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ which python3
-/usr/local/bin/python3
+/usr/bin/python3
 
 $ .venv/bin/python -c "import sys; print(sys.executable)"
-/home/dev/work/venv-demo/.venv/bin/python</code></pre>
+/tmp/run-h-0902/.venv/bin/python</code></pre>
 <h2>直し方：使うPythonに対して pip install する</h2>
 <p>仮想環境のPythonに <code>-m pip</code> を付けてインストールすると、確実にそのPythonに入ります。<code>pip</code> だけで実行すると、別のPythonの pip が動くことがあるためです。</p>
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ .venv/bin/python -m pip install requests 2&gt;&amp;1 | grep Successfully
-Successfully installed certifi-2026.10.23 charset_normalizer-3.5.2 idna-3.20 requests-2.34.2 urllib3-2.8.0
+Successfully installed certifi-2026.11.20 charset_normalizer-3.5.3 idna-3.22 requests-2.34.2 urllib3-2.8.1
 
 $ .venv/bin/python check_requests.py
 requests 2.34.2</code></pre>
 <p>エラーが消えました。仮想環境を有効にする <code>source .venv/bin/activate</code> を使う場合は、有効にした後の <code>python</code> が仮想環境のものになっていることも確かめました。</p>
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ source .venv/bin/activate &amp;&amp; which python &amp;&amp; python check_requests.py
-/home/dev/work/venv-demo/.venv/bin/python
+/tmp/run-h-0902/.venv/bin/python
 requests 2.34.2</code></pre>
 <h2>うまくいかないとき</h2>
 <ul>
