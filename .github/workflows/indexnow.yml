@@ -1,0 +1,64 @@
+# 公開した記事を IndexNow（Bing など）に知らせる。
+# 記事を書く環境からは api.indexnow.org に接続できないため、GitHub 上で送る。
+# 費用はかからず（公開リポジトリの GitHub Actions）、新しい秘密のキーも使わない
+# （IndexNow のキーはサイトで公開しているファイル名そのもの）。
+name: IndexNow
+
+on:
+  push:
+    branches: [main]
+    paths: ["public/**", ".github/workflows/indexnow.yml"]
+  workflow_dispatch:
+  schedule:
+    - cron: "30 1 * * 1"   # 毎週月曜 10:30 JST に全ページを送り直す
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: true
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      HOST: ai-dev-notes.cloud-ruto02.workers.dev
+      KEY: 15f95cfd97663a9b747bfbf0753e8384
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cloudflare への反映を待つ
+        if: github.event_name == 'push'
+        run: sleep 120
+
+      - name: 本番の応答を確かめる（状態コードと検索に関わるヘッダー）
+        run: |
+          for path in / /h-0015/ /sitemap.xml /robots.txt /$KEY.txt; do
+            echo "== https://$HOST$path"
+            curl -sS -o /dev/null -D - "https://$HOST$path" \
+              | grep -iE '^(HTTP/|content-type|x-robots-tag|location|cache-control)' || true
+          done
+          echo "== キーファイルの中身"
+          curl -sS "https://$HOST/$KEY.txt"; echo
+
+      - name: サイトマップの URL を IndexNow に送る
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.error, urllib.request
+          host, key = os.environ["HOST"], os.environ["KEY"]
+          xml = open("public/sitemap.xml", encoding="utf-8").read()
+          urls = re.findall(r"<loc>([^<]+)</loc>", xml)
+          body = json.dumps({"host": host, "key": key,
+                             "keyLocation": f"https://{host}/{key}.txt",
+                             "urlList": urls}).encode()
+          req = urllib.request.Request("https://api.indexnow.org/indexnow", data=body,
+                                       headers={"Content-Type": "application/json; charset=utf-8"})
+          try:
+              with urllib.request.urlopen(req, timeout=30) as r:
+                  print("IndexNow:", r.status, len(urls), "URLs")
+          except urllib.error.HTTPError as e:
+              print("IndexNow error:", e.code, e.read().decode(errors="replace")[:300])
+              raise SystemExit(1)
+          PY
