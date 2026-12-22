@@ -229,8 +229,14 @@ def build(pending: dict | None = None) -> dict:
         write(f"{a['id']}/index.html", page(a["title"], article_html(a, by_id, arts), canonical=a["url"],
                                             desc=description(a["body"], a["meta"]), pages=pages, jsonld=ld))
 
-    write("index.html", page(SITE_NAME, f"<h1>新着記事</h1><p>{esc(SITE_DESC)}</p>" + cards(posts),
-                             canonical=f"{BASE_URL}/", desc=SITE_DESC, pages=pages))
+    # トップページ: サイト名の見出しの下に、テーマ別の学習ロードマップ（guide）を先に並べ、
+    # そのあとに新着記事を並べる。検索エンジンが柱になるページから順にたどれるようにする。
+    guides = [a for a in posts if a["type"] == "guide"]
+    top = f"<h1>{esc(SITE_NAME)}</h1><p>{esc(SITE_DESC)}</p>"
+    if guides:
+        top += "<h2>テーマ別の学習ロードマップ</h2>" + cards(guides)
+    top += "<h2>新着記事</h2>" + cards(posts)
+    write("index.html", page(SITE_NAME, top, canonical=f"{BASE_URL}/", desc=SITE_DESC, pages=pages))
 
     cat_urls = []
     all_cats = list(dict.fromkeys(KIND_ORDER + list(SITE["genres"]) + [c for a in posts for c in a["categories"]]))
