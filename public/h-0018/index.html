@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pythonで .env を読み込めない（KeyError・os.getenv が None）ときの原因と python-dotenv の使い方【実行して確認】 | 動かして確かめるプログラミング帳</title>
+<meta name="description" content=".env の値が KeyError や None になる原因と、python-dotenv の load_dotenv で読み込む方法を、Python 3.13.18で実際に実行して確認しました。実行ログつき。">
+<link rel="canonical" href="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0018/">
+<meta property="og:title" content="Pythonで .env を読み込めない（KeyError・os.getenv が None）ときの原因と python-dotenv の使い方【実行して確認】"><meta property="og:description" content=".env の値が KeyError や None になる原因と、python-dotenv の load_dotenv で読み込む方法を、Python 3.13.18で実際に実行して確認しました。実行ログつき。">
+<meta property="og:url" content="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0018/"><meta property="og:site_name" content="動かして確かめるプログラミング帳"><meta property="og:type" content="article">
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--line:#e3e3e8;--accent:#0b62d6;--soft:#f5f6f8}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececf0;--muted:#a1a1a8;--line:#333338;--accent:#6aa8ff;--soft:#202024}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.85 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+a{color:var(--accent)}header,main,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:20px;padding-bottom:12px;border-bottom:1px solid var(--line)}header a{color:var(--fg);text-decoration:none;font-weight:700}
+nav{font-size:14px;margin-top:6px}nav a{margin-right:12px;color:var(--muted)}
+h1{font-size:1.55rem;line-height:1.4;margin:24px 0 8px}h2{font-size:1.25rem;margin-top:2.2em;padding-bottom:4px;border-bottom:2px solid var(--line)}h3{font-size:1.08rem;margin-top:1.8em}
+.meta{color:var(--muted);font-size:13px}.pr-note{color:var(--muted);font-size:12px;margin:4px 0 0}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:1em 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{margin:1em 0;padding:8px 14px;border-left:4px solid var(--line);color:var(--muted)}
+.cards{list-style:none;padding:0}.cards li{padding:10px 0;border-bottom:1px solid var(--line)}.cards .meta{display:block}
+footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}footer a{color:var(--muted);margin-right:12px}
+img{max-width:100%;height:auto}
+.code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Pythonで .env を読み込めない（KeyError・os.getenv が None）ときの原因と python-dotenv の使い方【実行して確認】", "datePublished": "2026-12-23", "dateModified": "2026-12-23", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0018/"}</script>
+</head><body>
+<header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
+<main>
+<h1>Pythonで .env を読み込めない（KeyError・os.getenv が None）ときの原因と python-dotenv の使い方【実行して確認】</h1>
+<p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
+<p class="meta">公開日 <time datetime="2026-12-23">2026-12-23</time>　更新日 <time datetime="2026-12-23">2026-12-23</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/python/">Python</a></p>
+<p>APIキーや設定値を <code>.env</code> ファイルに書いたのに、Pythonから <code>os.environ[&quot;APP_NAME&quot;]</code> で読むと <code>KeyError</code>、<code>os.getenv()</code> で読むと <code>None</code> になってしまう人向けの記事です。<code>.env</code> が自動では読み込まれない理由、読み込めているかを確かめる方法、python-dotenv の <code>load_dotenv()</code> の使い方と、すでにある環境変数が優先される・ファイル名が違うといったつまずきの直し方が分かります。</p>
+<p>この記事の手順は 2026年12月23日 に下記の環境で実際に実行して確認しました。</p>
+<h2>結論：.env は Python が自動で読むファイルではありません。python-dotenv の load_dotenv() で読み込むと直ります</h2>
+<p><code>.env</code> は、環境変数にしたい値を書いておくための「ただのテキストファイル」です。Python の <code>os.environ</code> は、プログラムを起動したときの環境変数しか持っていないため、<code>.env</code> を置いただけでは中身が入りません。この環境では、python-dotenv をインストールし、プログラムの最初で <code>load_dotenv()</code> を呼ぶと、<code>.env</code> の値を読み込めました。</p>
+<pre><code class="language-python">from dotenv import load_dotenv
+
+load_dotenv()  # .env の中身を環境変数として読み込む</code></pre>
+<h2>検証環境</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>項目</th><th>バージョン</th></tr></thead><tbody>
+<tr><td>OS</td><td>Ubuntu 24.04.5 LTS</td></tr>
+<tr><td>Python</td><td>Python 3.13.18</td></tr>
+<tr><td>python-dotenv</td><td>python-dotenv 1.2.4</td></tr>
+</tbody></table></div>
+<p>python-dotenv は venv（仮想環境）に <code>pip install python-dotenv</code> で入れました。お使いの環境（OS・バージョン）が違うと、出力が少し変わることがあります。</p>
+<h2>エラーの再現：.env を置いたのに KeyError になる</h2>
+<p>プログラムと同じフォルダに <code>.env</code> を作り、アプリ名と、一度に表示する件数の上限を書きました。<code>.</code> で始まるファイルは普通の <code>ls</code> では表示されないため、<code>ls -a</code> で確かめています。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ ls -a
+.
+..
+.cache
+.env
+.venv
+alt
+app.py
+app_fixed.py
+app_override.py
+check_env.py
+
+$ cat .env
+APP_NAME=メモ帳
+MAX_ITEMS=20
+
+$ cat app.py
+import os
+
+app_name = os.environ["APP_NAME"]
+print("アプリ名:", app_name)</code></pre>
+<p>実行すると、次のエラーになりました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ .venv/bin/python app.py
+Traceback (most recent call last):
+  File "/tmp/run-h-0018/app.py", line 3, in &lt;module&gt;
+    app_name = os.environ["APP_NAME"]
+               ~~~~~~~~~~^^^^^^^^^^^^
+  File "&lt;frozen os&gt;", line 717, in __getitem__
+KeyError: 'APP_NAME'</code></pre>
+<p><code>KeyError: &#x27;APP_NAME&#x27;</code> は「環境変数の中に APP_NAME という名前がない」という意味です。<code>os.environ</code> は辞書のように使えるため、ない名前を <code>[ ]</code> で取り出すと、辞書と同じ KeyError になります。</p>
+<h2>原因：.env の中身は環境変数に入っていない</h2>
+<p>本当に環境変数に入っていないのかを、今いるフォルダと一緒に表示して確かめました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat check_env.py
+import os
+
+print("今いるフォルダ:", os.getcwd())
+print("APP_NAME が環境変数にあるか:", "APP_NAME" in os.environ)
+print("os.getenv の結果:", repr(os.getenv("APP_NAME")))
+
+$ .venv/bin/python check_env.py
+今いるフォルダ: /tmp/run-h-0018
+APP_NAME が環境変数にあるか: False
+os.getenv の結果: None</code></pre>
+<p><code>.env</code> と同じフォルダで実行しているのに、<code>APP_NAME</code> は環境変数になく、<code>os.getenv()</code> は <code>None</code> を返しました。<code>os.getenv()</code> は名前がないときにエラーにせず <code>None</code> を返すので、エラーが出ないまま後の処理で困ることもあります。</p>
+<p>環境変数は、OS がプログラムを起動するときに渡す値です。<code>.env</code> というファイル名に特別な意味があるのは、それを読むライブラリやツールの側で、Python 本体は <code>.env</code> を知りません。そのため、読み込む処理を自分で書く必要があります。</p>
+<h2>直し方：load_dotenv() で .env を読み込む</h2>
+<p>python-dotenv の <code>load_dotenv()</code> を、値を使う前に呼びます。<code>.env</code> の各行の <code>名前=値</code> が、環境変数として <code>os.environ</code> に入ります。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat app_fixed.py
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv()  # .env の中身を環境変数として読み込む
+
+app_name = os.environ["APP_NAME"]
+max_items = int(os.getenv("MAX_ITEMS", "10"))
+print("アプリ名:", app_name)
+print("件数の上限:", max_items)
+
+$ .venv/bin/python app_fixed.py
+アプリ名: メモ帳
+件数の上限: 20</code></pre>
+<p>アプリ名と件数の上限を読み込めました。環境変数の値はいつも文字列なので、数として使うときは <code>int()</code> で変換します。<code>os.getenv()</code> の2つ目の引数は、名前がないときに使う値です。<code>.env</code> に本物のキーやパスワードを書く場合は、Git の記録に入らないように <code>.gitignore</code> に <code>.env</code> を書いておきます。</p>
+<h2>うまくいかないとき</h2>
+<ul>
+<li><strong>同じ名前の環境変数がすでにあると、.env の値が使われない</strong>: <code>load_dotenv()</code> は、すでにある環境変数を上書きしません。起動するときに <code>APP_NAME=古い名前</code> を付けて試すと、<code>.env</code> の「メモ帳」ではなく「古い名前」が表示されました。<code>.env</code> を優先したいときは <code>override=True</code> を付けると、<code>.env</code> の値になりました。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ APP_NAME=古い名前 .venv/bin/python app_fixed.py
+アプリ名: 古い名前
+件数の上限: 20</code></pre>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat app_override.py
+import os
+
+from dotenv import load_dotenv
+
+load_dotenv(override=True)  # すでにある環境変数より .env の値を優先する
+
+print("アプリ名:", os.environ["APP_NAME"])
+
+$ APP_NAME=古い名前 .venv/bin/python app_override.py
+アプリ名: メモ帳</code></pre>
+<ul>
+<li><strong>ファイル名が .env ではなかった</strong>: Windows のメモ帳などで保存すると、<code>.env.txt</code> のように拡張子が付いてしまうことがあります。読み込むファイルを <code>Path(__file__).with_name(&quot;.env&quot;)</code>（このプログラムと同じフォルダの <code>.env</code>）と決めて、<code>load_dotenv()</code> の戻り値を表示すると、読み込めなかったことが <code>False</code> で分かりました。名前を <code>.env</code> に直すと <code>True</code> になり、値も読み込めました。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cd alt &amp;&amp; ls -a
+.
+..
+.env.txt
+app_check.py
+
+$ cd alt &amp;&amp; cat app_check.py
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+env_path = Path(__file__).with_name(".env")  # このファイルと同じフォルダの .env
+found = load_dotenv(env_path)
+print("読み込もうとしたファイル:", env_path)
+print(".env を読み込めたか:", found)
+print("データベース名:", os.environ["DB_NAME"])
+
+$ cd alt &amp;&amp; ../.venv/bin/python app_check.py
+読み込もうとしたファイル: /tmp/run-h-0018/alt/.env
+.env を読み込めたか: False
+Traceback (most recent call last):
+  File "/tmp/run-h-0018/alt/app_check.py", line 10, in &lt;module&gt;
+    print("データベース名:", os.environ["DB_NAME"])
+                             ~~~~~~~~~~^^^^^^^^^^^
+  File "&lt;frozen os&gt;", line 717, in __getitem__
+KeyError: 'DB_NAME'
+
+$ cd alt &amp;&amp; mv .env.txt .env &amp;&amp; ../.venv/bin/python app_check.py
+読み込もうとしたファイル: /tmp/run-h-0018/alt/.env
+.env を読み込めたか: True
+データベース名: memo.db</code></pre>
+<ul>
+<li><code>load_dotenv()</code> にファイルの場所を渡さないときは、python-dotenv が <code>.env</code> を探しに行きます。どこから探すかなど細かい動きは、PyPI の python-dotenv のページにある説明をご確認ください。この記事では、プログラムと同じフォルダに置いた場合と、場所を指定した場合を確かめています。</li>
+</ul>
+<p>独学で行き詰まったときに、講座で体系的に学び直したい場合は、オンラインのプログラミングスクールもあります。</p>
+<a href="https://px.a8.net/svt/ejp?a8mat=4BGGBN+16V93U+5IZ2+5YRHE" rel="nofollow">『デイトラ』で仕事につながるWebスキルを身につけよう！</a>
+<img border="0" width="1" height="1" src="https://www11.a8.net/0.gif?a8mat=4BGGBN+16V93U+5IZ2+5YRHE" alt="">
+<h2>まとめ</h2>
+<p><code>.env</code> に書いた値が <code>KeyError</code> や <code>None</code> になるのは、Python が <code>.env</code> を自動では読まないためです。この環境では、python-dotenv の <code>load_dotenv()</code> をプログラムの最初で呼ぶと値を読み込めました。すでにある環境変数が優先されるときは <code>override=True</code>、読み込めたか分からないときは <code>load_dotenv()</code> の戻り値で確かめられます。</p>
+<h3>この手順の次に読む記事</h3>
+<ul>
+<li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a></li>
+<li><a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）</a>（<code>from dotenv import</code> で止まるとき）</li>
+<li><a href="/h-0054/">.gitignore が効かない・反映されないときの原因と直し方（git rm --cached）</a>（<code>.env</code> を Git に入れないようにするとき）</li>
+<li><a href="/h-0014/">Pythonで AttributeError: &#x27;str&#x27; object has no attribute が出たときの原因と直し方</a></li>
+</ul>
+<h2>出典・参考にした公式ドキュメント</h2>
+<ul>
+<li>PyPI「python-dotenv」（load_dotenv・override）: <a href="https://pypi.org/project/python-dotenv/">https://pypi.org/project/python-dotenv/</a></li>
+<li>Python 標準ライブラリ「os」（os.environ・os.getenv）: <a href="https://docs.python.org/ja/3/library/os.html">https://docs.python.org/ja/3/library/os.html</a></li>
+<li>Python 標準ライブラリ「pathlib」（Path.with_name）: <a href="https://docs.python.org/ja/3/library/pathlib.html">https://docs.python.org/ja/3/library/pathlib.html</a></li>
+</ul>
+<h2>関連記事</h2><ul class="cards"><li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-17</span></li><li><a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）【実行して確認】</a><span class="meta">更新日 2026-12-21</span></li><li><a href="/h-0054/">.gitignore が効かない・反映されないときの原因と直し方（git rm --cached）【実行して確認】</a><span class="meta">更新日 2026-12-01</span></li><li><a href="/h-0014/">Pythonで AttributeError: &#x27;str&#x27; object has no attribute が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-12-18</span></li><li><a href="/g-0005/">プログラミングの独学で挫折しそうなときの判断基準：独学を続けるか、スクールを使うか（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-30</span></li></ul>
+</main>
+<footer><a href="/p-contact/">お問い合わせについて</a><a href="/p-ad-privacy/">広告の表示とプライバシーポリシー</a><a href="/p-about/">運営者情報とこのサイトの作り方</a><div>© 2026 動かして確かめるプログラミング帳</div></footer>
+</body></html>
