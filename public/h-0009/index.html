@@ -22,14 +22,15 @@ footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid
 img{max-width:100%;height:auto}
 .code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
-</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Pythonで FileNotFoundError: [Errno 2] No such file or directory が出たときの原因と直し方（相対パスと実行場所）【実行して確認】", "datePublished": "2026-11-12", "dateModified": "2026-11-18", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0009/"}</script>
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Pythonで FileNotFoundError: [Errno 2] No such file or directory が出たときの原因と直し方（相対パスと実行場所）【実行して確認】", "datePublished": "2026-11-12", "dateModified": "2026-12-24", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0009/"}</script>
 </head><body>
 <header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
 <main>
 <h1>Pythonで FileNotFoundError: [Errno 2] No such file or directory が出たときの原因と直し方（相対パスと実行場所）【実行して確認】</h1>
 <p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
-<p class="meta">公開日 <time datetime="2026-11-12">2026-11-12</time>　更新日 <time datetime="2026-11-18">2026-11-18</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/python/">Python</a></p>
-<p>この記事の手順は 2026年11月12日 に下記の環境で実際に実行して確認しました。</p>
+<p class="meta">公開日 <time datetime="2026-11-12">2026-11-12</time>　更新日 <time datetime="2026-12-24">2026-12-24</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/python/">Python</a></p>
+<p>ファイルは確かにあるのに、Pythonで開こうとすると <code>FileNotFoundError: [Errno 2] No such file or directory</code> と出て読み込めない人向けの記事です。エラー文の最後に出るパスの読み方、Pythonが実際にどこを探しているかを確かめる方法、実行する場所に左右されないパスの書き方と、ファイル名の打ち間違いや <code>~</code>（ホームフォルダ）を使ったパスで起きるつまずきの直し方が分かります。</p>
+<p>この記事の手順は 2026年12月24日 に下記の環境で実際に実行して確認しました。</p>
 <h2>結論：相対パスは「スクリプトの場所」ではなく「実行した場所」から探されます。スクリプトの場所を基準にしたパスに変えると直ります</h2>
 <p><code>open(&quot;data.csv&quot;)</code> のような相対パスは、Pythonを実行したときの作業ディレクトリ（カレントディレクトリ）から探されます。スクリプトと同じフォルダにファイルがあっても、別のフォルダから <code>python3 sales/total.py</code> のように実行すると見つからず、<code>FileNotFoundError</code> になります。この環境では、<code>Path(__file__).resolve().parent</code> でスクリプトの場所を取り、そこからファイルのパスを作ることで、どこから実行しても読み込めるようになりました。</p>
 <pre><code class="language-python">BASE_DIR = Path(__file__).resolve().parent
@@ -90,6 +91,19 @@ $ python3 sales/debug.py
 data.csv の探し先: /tmp/run-h-0009/data.csv
 スクリプトの場所: /tmp/run-h-0009/sales</code></pre>
 <p>スクリプトは <code>/tmp/run-h-0009/sales</code> にありますが、<code>data.csv</code> は作業ディレクトリの <code>/tmp/run-h-0009</code> の直下で探されていました。そこには <code>data.csv</code> がないため、エラーになります。</p>
+<p>相対パス（<code>/</code> で始まらないパス）は、OS がプログラムごとに覚えている「作業ディレクトリ」を起点に組み立てられます。Python はスクリプトの置き場所を起点にはしません。そのため、同じスクリプトでも、どのフォルダで <code>python3</code> を実行したかによって探す場所が変わります。</p>
+<p>ファイルがその場所に本当にあるかは、<code>Path.exists()</code> で確かめられます。作業ディレクトリから見た <code>data.csv</code> と <code>sales/data.csv</code> を並べて調べると、前者はなく、後者はありました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat exists.py
+from pathlib import Path
+
+for name in ["data.csv", "sales/data.csv"]:
+    p = Path(name)
+    print(name, "→", p.resolve(), "あるか:", p.exists())
+
+$ python3 exists.py
+data.csv → /tmp/run-h-0009/data.csv あるか: False
+sales/data.csv → /tmp/run-h-0009/sales/data.csv あるか: True</code></pre>
 <p>試しに <code>sales</code> フォルダに移動してから同じように実行すると、作業ディレクトリとスクリプトの場所が一致し、元の <code>total.py</code> もそのまま動きました。</p>
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ cd sales
@@ -107,19 +121,19 @@ $ python3 total.py
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ cat sales/total.py
 import csv
-from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
-csv_path = BASE_DIR / "data.csv"
-
-with open(csv_path, encoding="utf-8") as f:
+with open("data.csv", encoding="utf-8") as f:
     rows = list(csv.DictReader(f))
 
 total = sum(int(row["price"]) for row in rows)
 print("合計:", total, "円")
 
 $ python3 sales/total.py
-合計: 500 円</code></pre>
+Traceback (most recent call last):
+  File "/tmp/run-h-0009/sales/total.py", line 3, in &lt;module&gt;
+    with open("data.csv", encoding="utf-8") as f:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'data.csv'</code></pre>
 <p><code>sales</code> の1つ上の <code>/tmp/run-h-0009</code> から実行して、エラーが消えて合計が表示されました。さらに別の場所（<code>/tmp</code>）に移動してから実行しても、同じ結果になりました。</p>
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ cd /tmp
@@ -138,6 +152,28 @@ FileNotFoundError: [Errno 2] No such file or directory: 'sales/date.csv'
 $ ls sales/*.csv
 sales/data.csv</code></pre>
 <ul>
+<li><strong><code>~</code>（ホームフォルダ）を使ったパス</strong>も、そのままでは開けませんでした。ターミナルでは <code>~</code> が自動でホームフォルダに置き換わりますが、Python の <code>open()</code> は <code>~</code> を普通の文字として扱い、<code>~</code> という名前のフォルダを探してしまいます。<code>Path(...).expanduser()</code> でホームフォルダのパスに置き換えてから開くと、読み込めました。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat home.py
+with open("~/notes/memo.txt", encoding="utf-8") as f:
+    print(f.read())
+
+$ python3 home.py 2&gt;&amp;1 | tail -n 1
+FileNotFoundError: [Errno 2] No such file or directory: '~/notes/memo.txt'
+
+$ cat home.py
+from pathlib import Path
+
+memo = Path("~/notes/memo.txt").expanduser()
+print("開くファイル:", memo)
+with open(memo, encoding="utf-8") as f:
+    print(f.read())
+
+$ python3 home.py
+開くファイル: /tmp/run-h-0009/home/notes/memo.txt
+買い物リスト</code></pre>
+<ul>
 <li>作業ディレクトリの考え方や <code>os.getcwd()</code>・<code>os.chdir()</code> については、公式ドキュメントの os モジュールの「ファイルとディレクトリ」の項目をご確認ください。パスの組み立て方（<code>/</code> でつなぐ書き方や <code>resolve()</code>）は pathlib のページに説明があります。</li>
 <li>Jupyter Notebook のように <code>__file__</code> が使えない実行方法では、この直し方はそのままでは使えません。その場合は <code>os.getcwd()</code> で作業ディレクトリを確かめてから、そこからの相対パスを書いてください。</li>
 </ul>
@@ -152,11 +188,13 @@ sales/data.csv</code></pre>
 <li><a href="/h-0901/">Pythonで UnicodeDecodeError: &#x27;utf-8&#x27; codec can&#x27;t decode byte が出たときの原因と直し方（日本語CSV）</a></li>
 <li><a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）</a></li>
 <li><a href="/h-0006/">Pythonで TypeError: &#x27;NoneType&#x27; object is not subscriptable が出たときの原因と直し方</a></li>
+<li><a href="/h-0018/">Pythonで .env を読み込めない（KeyError・os.getenv が None）ときの原因と python-dotenv の使い方</a>（設定ファイルを読み込めないとき）</li>
+<li><a href="/h-0012/">Pythonで json.decoder.JSONDecodeError: Expecting value が出たときの原因と直し方</a>（ファイルは開けたが中身を読めないとき）</li>
 </ul>
 <h2>出典・参考にした公式ドキュメント</h2>
 <ul>
 <li>Python ドキュメント「os --- 雑多なオペレーティングシステムインターフェース」（os.getcwd）: <a href="https://docs.python.org/ja/3/library/os.html">https://docs.python.org/ja/3/library/os.html</a></li>
-<li>Python ドキュメント「pathlib --- オブジェクト指向のファイルシステムパス」（Path.resolve）: <a href="https://docs.python.org/ja/3/library/pathlib.html">https://docs.python.org/ja/3/library/pathlib.html</a></li>
+<li>Python ドキュメント「pathlib --- オブジェクト指向のファイルシステムパス」（Path.resolve・Path.exists・Path.expanduser）: <a href="https://docs.python.org/ja/3/library/pathlib.html">https://docs.python.org/ja/3/library/pathlib.html</a></li>
 <li>Python 言語リファレンス「インポートシステム」（<code>__file__</code>）: <a href="https://docs.python.org/ja/3/reference/import.html">https://docs.python.org/ja/3/reference/import.html</a></li>
 </ul>
 <h2>関連記事</h2><ul class="cards"><li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-17</span></li><li><a href="/h-0901/">Pythonで UnicodeDecodeError: &#x27;utf-8&#x27; codec can&#x27;t decode byte が出たときの原因と直し方（日本語CSV）【実行して確認】</a><span class="meta">更新日 2026-12-21</span></li><li><a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）【実行して確認】</a><span class="meta">更新日 2026-12-21</span></li><li><a href="/h-0006/">Pythonで TypeError: &#x27;NoneType&#x27; object is not subscriptable が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-12-22</span></li><li><a href="/g-0005/">プログラミングの独学で挫折しそうなときの判断基準：独学を続けるか、スクールを使うか（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-30</span></li></ul>
