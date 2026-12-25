@@ -22,14 +22,15 @@ footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid
 img{max-width:100%;height:auto}
 .code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
-</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Pythonで ImportError: cannot import name from partially initialized module（循環インポート）が出たときの原因と直し方【実行して確認】", "datePublished": "2026-11-13", "dateModified": "2026-11-18", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0010/"}</script>
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Pythonで ImportError: cannot import name from partially initialized module（循環インポート）が出たときの原因と直し方【実行して確認】", "datePublished": "2026-11-13", "dateModified": "2026-12-26", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0010/"}</script>
 </head><body>
 <header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
 <main>
 <h1>Pythonで ImportError: cannot import name from partially initialized module（循環インポート）が出たときの原因と直し方【実行して確認】</h1>
 <p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
-<p class="meta">公開日 <time datetime="2026-11-13">2026-11-13</time>　更新日 <time datetime="2026-11-18">2026-11-18</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/python/">Python</a></p>
-<p>この記事の手順は 2026年11月13日 に下記の環境で実際に実行して確認しました。</p>
+<p class="meta">公開日 <time datetime="2026-11-13">2026-11-13</time>　更新日 <time datetime="2026-12-26">2026-12-26</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/python/">Python</a></p>
+<p>自分で作ったファイルを分けて import したら、<code>ImportError: cannot import name &#x27;Item&#x27; from partially initialized module</code> と出て、名前はちゃんとあるのに読み込めない人向けの記事です。トレースバックからファイル同士の import の輪を見つける読み方、どのファイルが何を import しているかを一度に確かめるコマンド、import を一方通行にする直し方と、自分のファイル名が標準ライブラリと同じだったときの似たエラーの直し方が分かります。</p>
+<p>この記事の手順は 2026年12月26日 に下記の環境で実際に実行して確認しました。</p>
 <h2>結論：2つのファイルがお互いをimportし合っているのが原因です。片方の依存をなくして「一方通行」にすると直ります</h2>
 <p><code>ImportError: cannot import name &#x27;Item&#x27; from partially initialized module &#x27;shop.models&#x27; (most likely due to a circular import)</code> は、ファイルAがファイルBをimportし、ファイルBもファイルAをimportしている（循環インポート）ときに出ます。この環境では、Bの中でAを必要としていた関数を別のファイルに移し、importの向きをA→Bの一方通行にしたところ、エラーが消えて正しく動きました。直した後の <code>shop/utils.py</code> は、次のように <code>models</code> を import しない形です。</p>
 <pre><code class="language-python">def format_price(price):
@@ -46,7 +47,9 @@ code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ ls shop
 __init__.py
+__pycache__
 models.py
+samples.py
 utils.py
 
 $ cat shop/models.py
@@ -102,19 +105,36 @@ ImportError: cannot import name 'Item' from partially initialized module 'shop.m
 <pre><code class="language-text">$ python3 -c "import shop.utils" 2&gt;&amp;1 | tail -n 1
 ImportError: cannot import name 'format_price' from partially initialized module 'shop.utils' (most likely due to a circular import) (/tmp/run-h-0010/shop/utils.py)</code></pre>
 <p>エラーに出る名前は違っても、原因は同じ「2つのファイルがお互いを必要としていること」です。片方のファイルの名前を直しても解決しないので、importの関係そのものを見直します。</p>
+<p>どのファイルがどのファイルを import しているかは、<code>grep</code> で行頭の <code>from shop</code> と <code>import shop</code> を探すと一度に確かめられます。<code>models.py</code> は <code>utils</code> を、<code>utils.py</code> は <code>models</code> を読み込んでいて、矢印が行って戻る形になっていることが分かりました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ grep -n "^from shop\|^import shop" shop/*.py
+shop/models.py:1:from shop.utils import format_price
+shop/samples.py:1:from shop.models import Item
+shop/utils.py:1:from shop.models import Item</code></pre>
 <h2>直し方：importを一方通行にする</h2>
 <p><code>utils.py</code> が <code>models.py</code> を必要としていたのは、<code>make_sample</code> 関数の1か所だけでした。そこで <code>make_sample</code> を新しいファイル <code>shop/samples.py</code> に移し、<code>utils.py</code> からは <code>models.py</code> の import を消しました。これで「models → utils」「samples → models」という一方通行になり、ぐるっと1周する経路がなくなります。</p>
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ cat shop/utils.py
-def format_price(price):
-    return f"{price:,}円"
-
-$ cat shop/samples.py
 from shop.models import Item
 
 
+def format_price(price):
+    return f"{price:,}円"
+
+
 def make_sample():
-    return Item("ノート", 1200)</code></pre>
+    return Item("ノート", 1200)
+
+$ cat main.py
+from shop.models import Item
+
+item = Item("ペン", 150)
+print(item.label())</code></pre>
+<p>同じ <code>grep</code> で確かめると、<code>utils.py</code> からは自作のファイルを読み込まなくなり、<code>models</code> → <code>utils</code>、<code>samples</code> → <code>models</code> の一方通行になっていました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ grep -n "^from shop\|^import shop" shop/*.py
+shop/models.py:1:from shop.utils import format_price
+shop/samples.py:1:from shop.models import Item</code></pre>
 <p>この状態で実行すると、エラーが消えて値段つきの表示が出ました。移した <code>make_sample</code> も、<code>utils.py</code> 単体の import も問題なく動きました。</p>
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ python3 main.py
@@ -147,7 +167,29 @@ $ cd alt &amp;&amp; python3 main.py
 $ cd alt &amp;&amp; python3 -c "from shop.utils import make_sample; print(make_sample().label())"
 ノート: 1,200円</code></pre>
 <ul>
-<li>自分で作ったファイルの名前が、標準ライブラリやインストールしたライブラリと同じ（例: <code>random.py</code>、<code>csv.py</code>）場合も、<code>partially initialized module</code> を含む似たエラーになることがあります。この場合は自分のファイル名を変えてください（この記事では確認していません）。モジュールがどこから探されるかは、公式チュートリアルの「モジュール検索パス」をご確認ください。</li>
+<li><strong>自分で作ったファイルの名前が、標準ライブラリと同じだった</strong>: サイコロを振るプログラム <code>dice.py</code> と同じフォルダに、自分で作った <code>random.py</code> を置いたまま実行すると、<code>AttributeError: module &#x27;random&#x27; has no attribute &#x27;randint&#x27;</code> になりました。Python は実行したファイルのあるフォルダを最初に探すため、標準ライブラリの <code>random</code> ではなく、自分の <code>random.py</code> を読み込んでしまいます。<code>random.__file__</code> を表示すると、読み込まれたのが自分のファイルだと確かめられました。Python 3.13 では、エラー文の中に「同じ名前なので名前を変えて」という案内（consider renaming）も出ます。ファイル名を <code>my_random.py</code> に変えると動きました。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cd alt2 &amp;&amp; ls
+dice.py
+random.py
+
+$ cd alt2 &amp;&amp; cat dice.py
+import random
+
+print("サイコロ:", random.randint(1, 6))
+
+$ cd alt2 &amp;&amp; python3 dice.py 2&gt;&amp;1 | tail -n 1
+AttributeError: module 'random' has no attribute 'randint' (consider renaming '/tmp/run-h-0010/alt2/random.py' since it has the same name as the standard library module named 'random' and prevents importing that standard library module)
+
+$ cd alt2 &amp;&amp; python3 -c "import random; print(random.__file__)"
+自分で作った random.py です
+/tmp/run-h-0010/alt2/random.py
+
+$ cd alt2 &amp;&amp; mv random.py my_random.py &amp;&amp; python3 dice.py
+サイコロ: 5</code></pre>
+<p>モジュールがどこから探されるかは、公式チュートリアルの「モジュール検索パス」をご確認ください。</p>
+<ul>
 <li>import がどういう順番で実行されるかの詳しい仕組みは、公式ドキュメントの「インポートシステム」に説明があります。</li>
 </ul>
 <p>独学で行き詰まったときに、講座で体系的に学び直したい場合は、オンラインのプログラミングスクールもあります。</p>
@@ -161,6 +203,7 @@ $ cd alt &amp;&amp; python3 -c "from shop.utils import make_sample; print(make_s
 <li><a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）</a></li>
 <li>[Pythonで FileNotFoundError: [Errno 2] No such file or directory が出たときの原因と直し方（相対パスと実行場所）](/h-0009/)</li>
 <li><a href="/h-0006/">Pythonで TypeError: &#x27;NoneType&#x27; object is not subscriptable が出たときの原因と直し方</a></li>
+<li><a href="/h-0014/">Pythonで AttributeError: &#x27;str&#x27; object has no attribute が出たときの原因と直し方</a>（has no attribute で止まるとき）</li>
 </ul>
 <h2>出典・参考にした公式ドキュメント</h2>
 <ul>
