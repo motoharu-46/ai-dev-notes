@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pythonで UnboundLocalError: cannot access local variable（local variable referenced before assignment）が出たときの原因と直し方【実行して確認】 | 動かして確かめるプログラミング帳</title>
+<meta name="description" content="関数の中で外の変数を書き換えると出る UnboundLocalError の原因と直し方を、Ubuntu 24.04・Python 3.13.18で実際に実行して確認しました。実行ログつき。">
+<link rel="canonical" href="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0020/">
+<meta property="og:title" content="Pythonで UnboundLocalError: cannot access local variable（local variable referenced before assignment）が出たときの原因と直し方【実行して確認】"><meta property="og:description" content="関数の中で外の変数を書き換えると出る UnboundLocalError の原因と直し方を、Ubuntu 24.04・Python 3.13.18で実際に実行して確認しました。実行ログつき。">
+<meta property="og:url" content="https://ai-dev-notes.cloud-ruto02.workers.dev/h-0020/"><meta property="og:site_name" content="動かして確かめるプログラミング帳"><meta property="og:type" content="article">
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--line:#e3e3e8;--accent:#0b62d6;--soft:#f5f6f8}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececf0;--muted:#a1a1a8;--line:#333338;--accent:#6aa8ff;--soft:#202024}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.85 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+a{color:var(--accent)}header,main,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:20px;padding-bottom:12px;border-bottom:1px solid var(--line)}header a{color:var(--fg);text-decoration:none;font-weight:700}
+nav{font-size:14px;margin-top:6px}nav a{margin-right:12px;color:var(--muted)}
+h1{font-size:1.55rem;line-height:1.4;margin:24px 0 8px}h2{font-size:1.25rem;margin-top:2.2em;padding-bottom:4px;border-bottom:2px solid var(--line)}h3{font-size:1.08rem;margin-top:1.8em}
+.meta{color:var(--muted);font-size:13px}.pr-note{color:var(--muted);font-size:12px;margin:4px 0 0}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:1em 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{margin:1em 0;padding:8px 14px;border-left:4px solid var(--line);color:var(--muted)}
+.cards{list-style:none;padding:0}.cards li{padding:10px 0;border-bottom:1px solid var(--line)}.cards .meta{display:block}
+footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}footer a{color:var(--muted);margin-right:12px}
+img{max-width:100%;height:auto}
+.code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Pythonで UnboundLocalError: cannot access local variable（local variable referenced before assignment）が出たときの原因と直し方【実行して確認】", "datePublished": "2026-12-28", "dateModified": "2026-12-28", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0020/"}</script>
+</head><body>
+<header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
+<main>
+<h1>Pythonで UnboundLocalError: cannot access local variable（local variable referenced before assignment）が出たときの原因と直し方【実行して確認】</h1>
+<p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
+<p class="meta">公開日 <time datetime="2026-12-28">2026-12-28</time>　更新日 <time datetime="2026-12-28">2026-12-28</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/python/">Python</a></p>
+<p>関数の外で作った変数を関数の中で <code>+= 1</code> したら、<code>UnboundLocalError: cannot access local variable &#x27;count&#x27; where it is not associated with a value</code> と出て止まってしまった人向けの記事です（Python 3.10 までは <code>local variable &#x27;count&#x27; referenced before assignment</code> と表示されます）。変数を読むだけなら動くのに書き換えると止まる理由、その変数がローカル変数として扱われているかを確かめる方法、引数と戻り値・<code>global</code>・<code>nonlocal</code> を使った直し方と、<code>if</code> の中だけで代入した変数で起きる同じエラーの直し方が分かります。</p>
+<p>この記事の手順は 2026年12月28日 に下記の環境で実際に実行して確認しました。</p>
+<h2>結論：関数の中で代入した変数は、その関数の中だけの変数になります。引数で受け取って戻り値で返すと直ります</h2>
+<p>Python では、関数の中で代入（<code>=</code> や <code>+=</code>）した名前は、関数の外に同じ名前があっても「その関数の中だけの変数（ローカル変数）」として扱われます。<code>count += 1</code> は「今の count に1を足して count に入れる」なので、まだ値の入っていないローカル変数の count を読もうとしてエラーになります。この環境では、count を引数で受け取り、足した結果を戻り値で返す形にすると、エラーが消えて回数が増えていきました。</p>
+<pre><code class="language-python">def add_visit(count):
+    count += 1
+    print("訪問回数:", count)
+    return count</code></pre>
+<h2>検証環境</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>項目</th><th>バージョン</th></tr></thead><tbody>
+<tr><td>OS</td><td>Ubuntu 24.04.5 LTS</td></tr>
+<tr><td>Python</td><td>Python 3.13.18</td></tr>
+</tbody></table></div>
+<p>お使いの環境（OS・バージョン）が違うと、出力やエラー文が少し変わることがあります。</p>
+<h2>エラーの再現：関数の中で外の変数に1を足す</h2>
+<p>訪問回数を数える変数 <code>count</code> を関数の外で作り、関数の中で1ずつ増やすプログラムを書きました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat counter.py
+count = 0
+
+def add_visit():
+    count += 1
+    print("訪問回数:", count)
+
+add_visit()
+
+$ python3 counter.py
+Traceback (most recent call last):
+  File "/tmp/run-h-0020/counter.py", line 7, in &lt;module&gt;
+    add_visit()
+    ~~~~~~~~~^^
+  File "/tmp/run-h-0020/counter.py", line 4, in add_visit
+    count += 1
+    ^^^^^
+UnboundLocalError: cannot access local variable 'count' where it is not associated with a value</code></pre>
+<p>エラー文は下から読みます。<code>cannot access local variable &#x27;count&#x27;</code> は「ローカル変数の count を使えない」、<code>where it is not associated with a value</code> は「まだ値が入っていないので」という意味です。上の行から、4行目の <code>count += 1</code> で止まったことが分かります。1行目で <code>count = 0</code> と書いているのに「値が入っていない」と言われるのが、このエラーの分かりにくいところです。</p>
+<h2>原因：代入がある名前は、関数全体でローカル変数になる</h2>
+<p>Python は関数を読み込む時点で、関数の中に代入がある名前を「ローカル変数」と決めます。どの名前がローカル変数として扱われているかは、関数の <code>__code__.co_varnames</code> で表示できます。外の count に代入する関数と、外の count を読むだけの関数で比べました。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat check_local.py
+count = 0
+
+def add_visit():
+    count += 1
+
+def show():
+    print(count)
+
+# 関数の中で「ローカル変数」として扱われる名前を表示する
+print("add_visit:", add_visit.__code__.co_varnames)
+print("show:", show.__code__.co_varnames)
+
+$ python3 check_local.py
+add_visit: ('count',)
+show: ()</code></pre>
+<p><code>count += 1</code> がある <code>add_visit</code> では <code>count</code> がローカル変数の一覧に入っていて、読むだけの <code>show</code> では一覧が空でした。読むだけなら関数の外の count を探しに行くので動きますが、代入が1つでもあると、その関数の中の count は最初から最後までローカル変数になります。そのため、<code>+= 1</code> の右側で読もうとした時点ではまだ値がなく、エラーになります。</p>
+<h2>直し方：引数で受け取り、戻り値で返す</h2>
+<p>関数の外の値を使いたいときは、引数として渡し、変えた結果を戻り値で返して、呼び出した側で受け取ります。関数の中と外のやりとりが目で見て分かるので、あとで読み返しても追いやすい書き方です。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat counter_fixed.py
+def add_visit(count):
+    count += 1
+    print("訪問回数:", count)
+    return count
+
+count = 0
+count = add_visit(count)
+count = add_visit(count)
+
+$ python3 counter_fixed.py
+訪問回数: 1
+訪問回数: 2</code></pre>
+<p>2回呼んで、訪問回数が1、2と増えました。</p>
+<p>どうしても関数の外の変数を直接書き換えたいときは、関数の最初に <code>global</code> で宣言します。こちらでも同じ結果になりました。ただ、どこから書き換えられているか分かりにくくなるので、まずは引数と戻り値の形をおすすめします。</p>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cat counter_global.py
+count = 0
+
+def add_visit():
+    global count  # 関数の外の count を書き換えると宣言する
+    count += 1
+    print("訪問回数:", count)
+
+add_visit()
+add_visit()
+
+$ python3 counter_global.py
+訪問回数: 1
+訪問回数: 2</code></pre>
+<h2>うまくいかないとき</h2>
+<ul>
+<li><strong>if の中だけで代入していた</strong>: 外の変数を使っていなくても、同じエラーになることがあります。次の例では、点数が60以上のときだけ <code>result</code> に代入しています。80点では動きましたが、40点のときは <code>result</code> に一度も代入されないまま <code>return result</code> に進み、<code>UnboundLocalError</code> になりました。<code>if</code> の前に「不合格」と先に入れておくと、どちらの点数でも動きました。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cd alt &amp;&amp; cat grade.py
+def grade(score):
+    if score &gt;= 60:
+        result = "合格"
+    return result
+
+print(grade(80))
+print(grade(40))
+
+$ cd alt &amp;&amp; python3 grade.py
+合格
+Traceback (most recent call last):
+  File "/tmp/run-h-0020/alt/grade.py", line 7, in &lt;module&gt;
+    print(grade(40))
+          ~~~~~^^^^
+  File "/tmp/run-h-0020/alt/grade.py", line 4, in grade
+    return result
+           ^^^^^^
+UnboundLocalError: cannot access local variable 'result' where it is not associated with a value
+
+$ cd alt &amp;&amp; cat grade_fixed.py
+def grade(score):
+    result = "不合格"  # 先に決めておく
+    if score &gt;= 60:
+        result = "合格"
+    return result
+
+print(grade(80))
+print(grade(40))
+
+$ cd alt &amp;&amp; python3 grade_fixed.py
+合格
+不合格</code></pre>
+<ul>
+<li><strong>関数の中の関数で、外側の関数の変数を書き換えた</strong>: 関数の中に作った関数から、外側の関数の変数を <code>+=</code> で書き換えても、同じエラーになりました。この場合は <code>global</code> ではなく <code>nonlocal</code> で「1つ外側の関数の変数を使う」と宣言すると動きました。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ cd alt &amp;&amp; cat nested.py
+def make_counter():
+    total = 0
+
+    def add():
+        total += 1
+        return total
+
+    return add
+
+counter = make_counter()
+print(counter())
+
+$ cd alt &amp;&amp; python3 nested.py
+Traceback (most recent call last):
+  File "/tmp/run-h-0020/alt/nested.py", line 11, in &lt;module&gt;
+    print(counter())
+          ~~~~~~~^^
+  File "/tmp/run-h-0020/alt/nested.py", line 5, in add
+    total += 1
+    ^^^^^
+UnboundLocalError: cannot access local variable 'total' where it is not associated with a value
+
+$ cd alt &amp;&amp; cat nested_fixed.py
+def make_counter():
+    total = 0
+
+    def add():
+        nonlocal total  # 1つ外側の関数の total を使う
+        total += 1
+        return total
+
+    return add
+
+counter = make_counter()
+print(counter())
+print(counter())
+
+$ cd alt &amp;&amp; python3 nested_fixed.py
+1
+2</code></pre>
+<ul>
+<li>変数がどこから見えるか（スコープ）の詳しい決まりは、Python 公式のよくある質問「ローカルとグローバル変数」や、チュートリアルの「スコープと名前空間」をご確認ください。</li>
+</ul>
+<p>独学で行き詰まったときに、講座で体系的に学び直したい場合は、オンラインのプログラミングスクールもあります。</p>
+<a href="https://px.a8.net/svt/ejp?a8mat=4BGGBN+16V93U+5IZ2+5YRHE" rel="nofollow">『デイトラ』で仕事につながるWebスキルを身につけよう！</a>
+<img border="0" width="1" height="1" src="https://www11.a8.net/0.gif?a8mat=4BGGBN+16V93U+5IZ2+5YRHE" alt="">
+<h2>まとめ</h2>
+<p><code>UnboundLocalError: cannot access local variable</code>（古いバージョンでは <code>local variable referenced before assignment</code>）は、関数の中で代入した名前がローカル変数として扱われ、値が入る前に読もうとしたときのエラーです。この環境では、引数で受け取って戻り値で返す形にするか、<code>global</code>・<code>nonlocal</code> で宣言すると直りました。<code>if</code> の中だけで代入している場合は、先に値を入れておくと直りました。</p>
+<h3>この手順の次に読む記事</h3>
+<ul>
+<li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a></li>
+<li><a href="/h-0011/">Pythonで RecursionError: maximum recursion depth exceeded が出たときの原因と直し方</a>（関数が自分を呼び続けて止まるとき）</li>
+<li><a href="/h-0006/">Pythonで TypeError: &#x27;NoneType&#x27; object is not subscriptable が出たときの原因と直し方</a>（関数が値を返さずに None になるとき）</li>
+<li><a href="/h-0019/">Pythonで TypeError: unsupported operand type(s) for +: &#x27;int&#x27; and &#x27;str&#x27; が出たときの原因と直し方</a></li>
+</ul>
+<h2>出典・参考にした公式ドキュメント</h2>
+<ul>
+<li>Python 標準ライブラリ「組み込み例外」（UnboundLocalError）: <a href="https://docs.python.org/ja/3/library/exceptions.html">https://docs.python.org/ja/3/library/exceptions.html</a></li>
+<li>Python よくある質問「プログラミング FAQ」（ローカルとグローバル変数）: <a href="https://docs.python.org/ja/3/faq/programming.html">https://docs.python.org/ja/3/faq/programming.html</a></li>
+<li>Python 言語リファレンス「単純文」（global 文・nonlocal 文）: <a href="https://docs.python.org/ja/3/reference/simple_stmts.html">https://docs.python.org/ja/3/reference/simple_stmts.html</a></li>
+<li>Python チュートリアル「クラス」（スコープと名前空間）: <a href="https://docs.python.org/ja/3/tutorial/classes.html">https://docs.python.org/ja/3/tutorial/classes.html</a></li>
+</ul>
+<h2>関連記事</h2><ul class="cards"><li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-17</span></li><li><a href="/h-0011/">Pythonで RecursionError: maximum recursion depth exceeded が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-12-15</span></li><li><a href="/h-0006/">Pythonで TypeError: &#x27;NoneType&#x27; object is not subscriptable が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-12-22</span></li><li><a href="/h-0019/">Pythonで TypeError: unsupported operand type(s) for +: &#x27;int&#x27; and &#x27;str&#x27; が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-12-25</span></li><li><a href="/g-0005/">プログラミングの独学で挫折しそうなときの判断基準：独学を続けるか、スクールを使うか（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-30</span></li></ul>
+</main>
+<footer><a href="/p-contact/">お問い合わせについて</a><a href="/p-ad-privacy/">広告の表示とプライバシーポリシー</a><a href="/p-about/">運営者情報とこのサイトの作り方</a><div>© 2026 動かして確かめるプログラミング帳</div></footer>
+</body></html>
