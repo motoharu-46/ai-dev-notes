@@ -22,24 +22,24 @@ footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid
 img{max-width:100%;height:auto}
 .code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
-</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Node.jsで Error: listen EADDRINUSE: address already in use が出たときの原因と直し方【実行して確認】", "datePublished": "2026-11-24", "dateModified": "2026-11-24", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0038/"}</script>
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Node.jsで Error: listen EADDRINUSE: address already in use が出たときの原因と直し方【実行して確認】", "datePublished": "2026-11-24", "dateModified": "2026-12-29", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0038/"}</script>
 </head><body>
 <header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
 <main>
 <h1>Node.jsで Error: listen EADDRINUSE: address already in use が出たときの原因と直し方【実行して確認】</h1>
 <p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
-<p class="meta">公開日 <time datetime="2026-11-24">2026-11-24</time>　更新日 <time datetime="2026-11-24">2026-11-24</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/javascript/">JavaScript</a></p>
-<p>この記事の手順は 2026年11月24日 に下記の環境で実際に実行して確認しました。</p>
+<p class="meta">公開日 <time datetime="2026-11-24">2026-11-24</time>　更新日 <time datetime="2026-12-29">2026-12-29</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/javascript/">JavaScript</a></p>
+<p>Node.js でサーバーを起動しようとしたら <code>Error: listen EADDRINUSE: address already in use :::3000</code> のようなエラーが出て、起動できなくなった人向けの記事です。どのプログラムがポートを使っているかを調べる方法、そのプログラムを止める方法、別のポートで起動できるようにする書き方と、Node.js 以外のプログラムがポートを使っていた場合の見分け方が分かります。</p>
+<p>この記事の手順は 2026年12月29日 に下記の環境で実際に実行して確認しました。</p>
 <h2>結論：同じポートを別のプロセスがすでに使っています。そのプロセスを止めるか、別のポートで起動すると直ります</h2>
 <p><code>Error: listen EADDRINUSE: address already in use 0.0.0.0:3000</code> は、「3000番ポートはもう別のプログラムが使っているので、このサーバーは待ち受けできない」というエラーです。前に起動したサーバーが裏で動いたまま、もう一度起動したときによく起きます。<br>
 直し方は、<code>lsof -i :3000</code> で使っているプロセスの番号（PID）を調べて <code>kill</code> で止めるか、<code>PORT=3001 node server.js</code> のように別のポートで起動することです。<br>
 この環境では、どちらの方法でもサーバーが起動し、ブラウザの代わりに <code>curl</code> でアクセスして応答が返ることを確認しました。</p>
 <div class="code-label">実行ログ</div>
-<pre><code class="language-text">$ lsof -i :3000
-COMMAND PID   USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
-node    387 ubuntu   21u  IPv4   4405      0t0  TCP *:3000 (LISTEN)
+<pre><code class="language-text">$ lsof -t -i :3000
+31078
 
-$ kill 387</code></pre>
+$ kill 31078</code></pre>
 <h2>検証環境</h2>
 <div class="table-wrap"><table>
 <thead><tr><th>項目</th><th>バージョン</th></tr></thead><tbody>
@@ -110,13 +110,18 @@ Node.js v22.23.5</code></pre>
 <p>本当に別のプロセスが3000番を使っているのかを、<code>lsof</code> で確かめました。<code>-i :3000</code> は「3000番ポートを使っているもの」を表示するオプションです。</p>
 <div class="code-label">実行ログ</div>
 <pre><code class="language-text">$ lsof -i :3000
-COMMAND PID   USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
-node    387 ubuntu   21u  IPv4   4405      0t0  TCP *:3000 (LISTEN)</code></pre>
-<p><code>COMMAND</code> が <code>node</code>、<code>PID</code> が <code>387</code>、最後が <code>(LISTEN)</code>（待ち受け中）になっています。最初に裏で起動したサーバーが、3000番を使い続けていることが分かりました。PID の数字は実行するたびに変わるので、ご自分の環境で表示された数字を使ってください。</p>
+COMMAND   PID   USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
+node    31078 ubuntu   21u  IPv4    983      0t0  TCP *:3000 (LISTEN)
+
+$ lsof -t -i :3000
+31078</code></pre>
+<p><code>COMMAND</code> が <code>node</code>、<code>PID</code> が <code>31078</code>、最後が <code>(LISTEN)</code>（待ち受け中）になっています。最初に裏で起動したサーバーが、3000番を使い続けていることが分かりました。PID の数字は実行するたびに変わるので、ご自分の環境で表示された数字を使ってください。</p>
+<p>PID だけが欲しいときは <code>lsof -t -i :3000</code> のように <code>-t</code> を付けると、番号だけが表示されます（上の2つ目のコマンド）。止めるときに <code>kill</code> へそのまま渡せるので便利です。</p>
+<p>なぜ1つのポートを2つのプログラムで使えないのかというと、ポート番号は「このパソコンに届いた通信を、どのプログラムに渡すか」を決める宛先だからです。同じ番号で2つのプログラムが待ち受けていると、届いた通信をどちらに渡せばよいか決められません。そのため OS は、2つ目のプログラムがそのポートを使おうとした時点で断ります。</p>
 <h2>直し方1：使っているプロセスを止めてから起動し直す</h2>
 <p>前のサーバーが不要なら、<code>kill</code> に PID を渡して止めます。止めたあと、もう一度 <code>lsof</code> を実行すると、何も表示されなくなりました（3000番を使っているものがない）。</p>
 <div class="code-label">実行ログ</div>
-<pre><code class="language-text">$ kill 387
+<pre><code class="language-text">$ kill 31078
 
 $ lsof -i :3000</code></pre>
 <p>この状態でサーバーを起動し、<code>curl</code> でアクセスしました。今度はエラーにならず、サーバーからの応答が返りました。</p>
@@ -160,6 +165,24 @@ Hello from port 3001</code></pre>
 <p><code>process.env.PORT || 3000</code> は、「環境変数 <code>PORT</code> があればその値、なければ3000」という意味です。レンタルサーバーやクラウドの公開先では、使うポートを環境変数 <code>PORT</code> で渡してくることが多いので、この書き方にしておくと公開するときにも書き換えずに済みます。</p>
 <h2>うまくいかないとき</h2>
 <ul>
+<li><strong>Node.js 以外のプログラムがポートを使っていた</strong>: 別の作業で動かした Python の簡易サーバー（<code>python3 -m http.server 3000</code>）が3000番を使っていても、同じように起動できませんでした。<code>lsof</code> の <code>COMMAND</code> が <code>python3</code> になっているので、何が使っているかを見分けられます。そのプログラムが不要なら、<code>kill $(lsof -t -i :3000)</code> で番号を調べて止めるところまでを1行で行えました。止めたいプログラムかどうかを <code>lsof</code> で確かめてから実行してください。</li>
+</ul>
+<div class="code-label">実行ログ</div>
+<pre><code class="language-text">$ node server.js
+ポート 3000 は使用中です。PORT=3001 node server.js のように別のポートを指定してください。
+
+$ lsof -i :3000
+COMMAND   PID   USER   FD   TYPE DEVICE SIZE/OFF NODE NAME
+python3 31139 ubuntu    3u  IPv4   3387      0t0  TCP *:3000 (LISTEN)
+
+$ kill $(lsof -t -i :3000)
+
+$ lsof -i :3000
+
+$ node server.js &amp; sleep 1; curl -s http://localhost:3000/; kill %1
+Server running at http://localhost:3000/
+Hello from port 3000</code></pre>
+<ul>
 <li><strong>ターミナルを閉じたのにポートが空かない場合</strong>は、<code>&amp;</code> で裏で起動したサーバーが残っています。この記事の再現手順と同じ状態なので、<code>lsof -i :3000</code> で PID を調べて <code>kill</code> してください。</li>
 <li><strong>Windows の場合</strong>は <code>lsof</code> がありません。この記事では Windows では実行して確かめていないため、ポートとプロセスの関係はお使いの OS の公式ドキュメントをご確認ください。Node.js 側の考え方（同じポートは1つのプロセスしか使えない、<code>PORT</code> で変えられるようにしておく）は同じです。</li>
 <li><code>listen</code> の引数や <code>error</code> イベントの詳しい動きは、Node.js 公式ドキュメントの「server.listen()」をご確認ください。</li>
@@ -171,9 +194,11 @@ Hello from port 3001</code></pre>
 <p><code>Error: listen EADDRINUSE: address already in use</code> は、起動しようとしたポートを別のプロセスがすでに使っているときに出るエラーです。この環境では、前に起動したサーバーが3000番を使ったままになっていたのが原因で、<code>lsof -i :3000</code> で PID を調べて <code>kill</code> すると起動できるようになりました。止めたくない場合は、ポートを <code>process.env.PORT</code> から読むようにして <code>PORT=3001 node server.js</code> のように別のポートで起動できることも確認しました。</p>
 <h3>この手順の次に読む記事</h3>
 <ul>
+<li><a href="/g-0007/">JavaScriptを独学で進める順番：Node.jsでの実行からnpm・非同期処理・サーバーまで（実行して確認した手順つき）</a></li>
 <li><a href="/g-0003/">Web制作を独学で進める順番：HTML・CSS・JavaScriptから公開まで（実行して確認した手順つき）</a></li>
 <li><a href="/h-0037/">JavaScriptで TypeError: Cannot read properties of undefined (reading &#x27;xxx&#x27;) が出たときの原因と直し方【実行して確認】</a></li>
 <li><a href="/h-0036/">Node.jsで ReferenceError: require is not defined in ES module scope が出たときの原因と直し方【実行して確認】</a></li>
+<li><a href="/h-0074/">nginx で 502 Bad Gateway が出たときの原因と直し方（connect() failed (111: Connection refused)）</a>（nginx の後ろで Node.js のサーバーが動いていないとき）</li>
 </ul>
 <h2>出典・参考にした公式ドキュメント</h2>
 <ul>
@@ -181,7 +206,7 @@ Hello from port 3001</code></pre>
 <li>Node.js Documentation「Common system errors」: <a href="https://nodejs.org/api/errors.html#common-system-errors">https://nodejs.org/api/errors.html#common-system-errors</a></li>
 <li>Node.js Documentation「process.env」: <a href="https://nodejs.org/api/process.html#processenv">https://nodejs.org/api/process.html#processenv</a></li>
 </ul>
-<h2>関連記事</h2><ul class="cards"><li><a href="/g-0003/">Web制作を独学で進める順番：HTML・CSS・JavaScriptから公開まで（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-22</span></li><li><a href="/h-0037/">JavaScriptで TypeError: Cannot read properties of undefined (reading &#x27;xxx&#x27;) が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-21</span></li><li><a href="/h-0036/">Node.jsで ReferenceError: require is not defined in ES module scope が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-20</span></li><li><a href="/h-0039/">JavaScriptで SyntaxError: Unexpected token &#x27;&lt;&#x27;, &quot;&lt;!DOCTYPE &quot;... is not valid JSON が出たときの原因と直し方（fetch）【実行して確認】</a><span class="meta">更新日 2026-11-25</span></li><li><a href="/g-0007/">JavaScriptを独学で進める順番：Node.jsでの実行からnpm・非同期処理・サーバーまで（実行して確認した手順つき）</a><span class="meta">更新日 2026-12-15</span></li></ul>
+<h2>関連記事</h2><ul class="cards"><li><a href="/g-0007/">JavaScriptを独学で進める順番：Node.jsでの実行からnpm・非同期処理・サーバーまで（実行して確認した手順つき）</a><span class="meta">更新日 2026-12-15</span></li><li><a href="/g-0003/">Web制作を独学で進める順番：HTML・CSS・JavaScriptから公開まで（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-22</span></li><li><a href="/h-0037/">JavaScriptで TypeError: Cannot read properties of undefined (reading &#x27;xxx&#x27;) が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-21</span></li><li><a href="/h-0036/">Node.jsで ReferenceError: require is not defined in ES module scope が出たときの原因と直し方【実行して確認】</a><span class="meta">更新日 2026-11-20</span></li><li><a href="/h-0074/">nginx で 502 Bad Gateway が出たときの原因と直し方（connect() failed (111: Connection refused)）【実行して確認】</a><span class="meta">更新日 2026-12-06</span></li></ul>
 </main>
 <footer><a href="/p-contact/">お問い合わせについて</a><a href="/p-ad-privacy/">広告の表示とプライバシーポリシー</a><a href="/p-about/">運営者情報とこのサイトの作り方</a><div>© 2026 動かして確かめるプログラミング帳</div></footer>
 </body></html>
