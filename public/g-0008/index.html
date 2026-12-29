@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pythonの開発環境を整える順番：インストール確認・venv・pip・.env・Gitまで（実行して確認した手順つき） | 動かして確かめるプログラミング帳</title>
+<meta name="description" content="Pythonの開発環境を、インストールの確認からvenv・pip・設定ファイル・Gitまで整える順番を、このサイトで実際に実行して確認した手順記事とあわせてまとめました。">
+<link rel="canonical" href="https://ai-dev-notes.cloud-ruto02.workers.dev/g-0008/">
+<meta property="og:title" content="Pythonの開発環境を整える順番：インストール確認・venv・pip・.env・Gitまで（実行して確認した手順つき）"><meta property="og:description" content="Pythonの開発環境を、インストールの確認からvenv・pip・設定ファイル・Gitまで整える順番を、このサイトで実際に実行して確認した手順記事とあわせてまとめました。">
+<meta property="og:url" content="https://ai-dev-notes.cloud-ruto02.workers.dev/g-0008/"><meta property="og:site_name" content="動かして確かめるプログラミング帳"><meta property="og:type" content="article">
+<style>
+:root{--bg:#fff;--fg:#1d1d1f;--muted:#6e6e73;--line:#e3e3e8;--accent:#0b62d6;--soft:#f5f6f8}
+@media (prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececf0;--muted:#a1a1a8;--line:#333338;--accent:#6aa8ff;--soft:#202024}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.85 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif}
+a{color:var(--accent)}header,main,footer{max-width:760px;margin:0 auto;padding:0 16px}
+header{padding-top:20px;padding-bottom:12px;border-bottom:1px solid var(--line)}header a{color:var(--fg);text-decoration:none;font-weight:700}
+nav{font-size:14px;margin-top:6px}nav a{margin-right:12px;color:var(--muted)}
+h1{font-size:1.55rem;line-height:1.4;margin:24px 0 8px}h2{font-size:1.25rem;margin-top:2.2em;padding-bottom:4px;border-bottom:2px solid var(--line)}h3{font-size:1.08rem;margin-top:1.8em}
+.meta{color:var(--muted);font-size:13px}.pr-note{color:var(--muted);font-size:12px;margin:4px 0 0}.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:1em 0}
+th,td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}th{background:var(--soft)}
+blockquote{margin:1em 0;padding:8px 14px;border-left:4px solid var(--line);color:var(--muted)}
+.cards{list-style:none;padding:0}.cards li{padding:10px 0;border-bottom:1px solid var(--line)}.cards .meta{display:block}
+footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}footer a{color:var(--muted);margin-right:12px}
+img{max-width:100%;height:auto}
+.code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Pythonの開発環境を整える順番：インストール確認・venv・pip・.env・Gitまで（実行して確認した手順つき）", "datePublished": "2026-12-30", "dateModified": "2026-12-30", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/g-0008/"}</script>
+</head><body>
+<header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
+<main>
+<h1>Pythonの開発環境を整える順番：インストール確認・venv・pip・.env・Gitまで（実行して確認した手順つき）</h1>
+<p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
+<p class="meta">公開日 <time datetime="2026-12-30">2026-12-30</time>　更新日 <time datetime="2026-12-30">2026-12-30</time>　<a href="/category/guide/">学習ロードマップ</a> / <a href="/category/devenv/">Git・開発環境</a></p>
+<p>この記事は 2026年12月30日 時点の情報です。紹介している手順記事は、それぞれの記事に書いた環境で実際に実行して確認しています。</p>
+<h2>結論：Pythonを確かめたら、まずプロジェクトごとに venv を作ります。パッケージ・設定・Git はその中で整えます</h2>
+<p>Pythonを書き始めると、コードそのものより先に「インストールしたはずのモジュールが見つからない」「pip install が拒否される」「別のパソコンでは動かない」といった環境のつまずきで手が止まりがちです。こうしたエラーの多くは、どのPythonで、どの場所に、何を入れたのかがあいまいなまま進めたことから起きます。</p>
+<p>この記事では、①Pythonが入っているかを確かめる、②OSのPythonに直接入れない、③venvを作って有効化する、④パッケージを入れて一覧を残す、⑤設定値を .env に分ける、⑥ファイルの読み込みでつまずかないようにする、⑦Gitで管理する、の7つのステップに分けて進めます。最初の一歩は、練習用のフォルダを1つ作り、その中で <code>python3 -m venv .venv</code> を実行することです。</p>
+<h2>全体の順番</h2>
+<div class="table-wrap"><table>
+<thead><tr><th>ステップ</th><th>できるようになること</th><th>このサイトの手順記事</th></tr></thead><tbody>
+<tr><td>1. Pythonを確かめる</td><td><code>python3 --version</code> と <code>which python3</code> で、どのPythonが使われるか分かる</td><td>公式ドキュメント（Unix での Python の使い方）</td></tr>
+<tr><td>2. OSのPythonに直接入れない</td><td><code>externally-managed-environment</code> の意味が分かる</td><td><a href="/h-0903/">externally-managed-environment が出たとき</a></td></tr>
+<tr><td>3. venvを作って有効化する</td><td>プロジェクトごとに独立した環境を作り、そのPythonで実行する</td><td><a href="/h-0902/">ModuleNotFoundError（venv）</a></td></tr>
+<tr><td>4. パッケージを入れて一覧を残す</td><td><code>pip install</code> と <code>pip freeze</code> で、入れたものを記録する</td><td><a href="/h-0081/">存在しないパッケージの見分け方</a></td></tr>
+<tr><td>5. 設定値を .env に分ける</td><td>APIキーや設定をコードから外し、python-dotenv で読む</td><td><a href="/h-0018/">.env を読み込めないとき</a></td></tr>
+<tr><td>6. ファイルの読み込みでつまずかない</td><td>文字コードと相対パスの決まりが分かる</td><td><a href="/h-0901/">UnicodeDecodeError（日本語CSV）</a>、<a href="/h-0009/">FileNotFoundError</a></td></tr>
+<tr><td>7. Gitで管理する</td><td><code>.venv</code> と <code>.env</code> を記録から外し、コードだけを管理する</td><td><a href="/h-0054/">.gitignore が効かないとき</a></td></tr>
+</tbody></table></div>
+<h2>ステップ1：Pythonが入っているかを確かめる</h2>
+<p>最初に、ターミナルで <code>python3 --version</code> を実行して、Pythonが入っているか、どのバージョンかを確かめます。あわせて <code>which python3</code> を実行すると、いま使われているPythonがどこにあるかが分かります。Ubuntuなどでは、最初からOSが使うPythonが入っています。</p>
+<p>この段階で覚えておきたいのは、パソコンの中にPythonが1つだけとは限らないことです。OSのPython、自分で入れたPython、あとで作る venv のPythonと、同じ <code>python3</code> という名前でも中身が違うことがあります。「どのPythonで実行したか」を確かめる習慣が、この先のつまずきをほとんど防ぎます。</p>
+<ul>
+<li>つまずきやすい所: <code>python</code> と打つと見つからず、<code>python3</code> なら動くことです。環境によってコマンドの名前が違うので、表示されたほうを使います。</li>
+<li>公式ドキュメント: <a href="https://docs.python.org/ja/3/using/unix.html">https://docs.python.org/ja/3/using/unix.html</a></li>
+</ul>
+<h2>ステップ2：OSのPythonに直接 pip install しない</h2>
+<p>Ubuntu 24.04 などでは、OSのPythonに <code>pip install</code> しようとすると <code>error: externally-managed-environment</code> が出て止まります。OSの部品として使われているPythonを、pipで入れたパッケージで壊さないための仕組み（PEP 668）で、故障ではありません。</p>
+<p>ここで <code>--break-system-packages</code> を付けて無理に入れると、OSの更新やほかのプログラムに影響することがあります。この表示が出たら、次のステップの venv を作る合図だと考えるのが安全です。</p>
+<ul>
+<li>つまずきやすい所: エラー文の最後にある回避用のオプションを、意味を確かめずに付けてしまうことです。</li>
+<li>このサイトの手順記事: <a href="/h-0903/">pip install で error: externally-managed-environment が出たときの原因と直し方（Ubuntu 24.04）</a></li>
+<li>公式ドキュメント: <a href="https://peps.python.org/pep-0668/">https://peps.python.org/pep-0668/</a></li>
+</ul>
+<h2>ステップ3：venvを作って有効化する</h2>
+<p>プロジェクトのフォルダで <code>python3 -m venv .venv</code> を実行すると、そのプロジェクト専用のPython環境が <code>.venv</code> フォルダに作られます。<code>source .venv/bin/activate</code> で有効化すると、以降の <code>python</code> と <code>pip</code> はこの環境のものになります。有効化しない場合でも、<code>.venv/bin/python</code> のように場所を指定すれば同じ環境で実行できます。</p>
+<p>venv を使うと、プロジェクトごとに入れるパッケージやバージョンを分けられます。あるプロジェクトのためにパッケージを入れ替えても、ほかのプロジェクトには影響しません。</p>
+<ul>
+<li>つまずきやすい所: パッケージを入れたはずなのに <code>ModuleNotFoundError: No module named</code> が出ることです。多くは、入れた環境と実行した環境が違うことが原因で、<code>which python</code> や <code>sys.executable</code> で確かめると分かります。</li>
+<li>このサイトの手順記事: <a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）</a></li>
+<li>公式ドキュメント: <a href="https://docs.python.org/ja/3/library/venv.html">https://docs.python.org/ja/3/library/venv.html</a> 、<a href="https://docs.python.org/ja/3/tutorial/venv.html">https://docs.python.org/ja/3/tutorial/venv.html</a></li>
+</ul>
+<h2>ステップ4：パッケージを入れて、一覧を残す</h2>
+<p>venv を有効化した状態で <code>pip install パッケージ名</code> を実行すると、その環境にだけパッケージが入ります。入れたパッケージとバージョンは <code>pip freeze &gt; requirements.txt</code> でファイルに書き出しておくと、別のパソコンや作り直した環境でも <code>pip install -r requirements.txt</code> で同じものをそろえられます。</p>
+<p>AIが書いたコードや古い記事をもとに入れる場合は、パッケージ名が本当に存在するかを先に確かめると安全です。似た名前の別物を入れてしまうと、思わぬ動きの原因になります。</p>
+<ul>
+<li>つまずきやすい所: <code>No matching distribution found</code> が出ることです。名前の打ち間違いのほか、存在しないパッケージ名を指定していることがあります。</li>
+<li>このサイトの手順記事: <a href="/h-0081/">AIが書いたコードの存在しないパッケージを見分ける方法（No matching distribution found の確認手順）</a></li>
+<li>公式ドキュメント: <a href="https://pip.pypa.io/en/stable/user_guide/">https://pip.pypa.io/en/stable/user_guide/</a> 、<a href="https://packaging.python.org/ja/latest/tutorials/installing-packages/">https://packaging.python.org/ja/latest/tutorials/installing-packages/</a></li>
+</ul>
+<h2>ステップ5：設定値を .env に分ける</h2>
+<p>APIキーやファイルの置き場所など、パソコンや人によって変わる値は、コードに直接書かずに <code>.env</code> ファイルに分けておきます。Pythonは <code>.env</code> を自動では読まないため、python-dotenv の <code>load_dotenv()</code> で読み込みます。</p>
+<p>設定値を分けておくと、コードを共有するときにキーをうっかり公開する心配が減り、値を変えたいときもコードを触らずに済みます。</p>
+<ul>
+<li>つまずきやすい所: <code>.env</code> を置いたのに <code>KeyError</code> や <code>None</code> になることです。読み込む処理が抜けているか、同じ名前の環境変数がすでにあることが原因でした。</li>
+<li>このサイトの手順記事: <a href="/h-0018/">Pythonで .env を読み込めない（KeyError・os.getenv が None）ときの原因と python-dotenv の使い方</a></li>
+</ul>
+<h2>ステップ6：ファイルの読み込みでつまずかないようにする</h2>
+<p>環境が整うと、次はCSVや設定ファイルを読み込む場面で止まりやすくなります。日本語のCSVは文字コードが違うことがあり、<code>open()</code> で開くと <code>UnicodeDecodeError</code> になることがあります。また、相対パスはスクリプトの場所ではなく「実行した場所」から探されるため、別のフォルダから実行すると <code>FileNotFoundError</code> になります。</p>
+<p>どちらも、エラー文に出ている文字コードやパスを確かめると原因の見当がつきます。スクリプトの場所を基準にパスを作る書き方を覚えておくと、どこから実行しても動くようになります。</p>
+<ul>
+<li>このサイトの手順記事: <a href="/h-0901/">Pythonで UnicodeDecodeError: &#x27;utf-8&#x27; codec can&#x27;t decode byte が出たときの原因と直し方（日本語CSV）</a>、[Pythonで FileNotFoundError: [Errno 2] No such file or directory が出たときの原因と直し方（相対パスと実行場所）](/h-0009/)</li>
+</ul>
+<h2>ステップ7：Gitで管理する</h2>
+<p>最後に、プロジェクトをGitで管理します。このとき、<code>.venv</code> フォルダと <code>.env</code> ファイルは記録に入れません。<code>.venv</code> は <code>requirements.txt</code> から作り直せるもので、<code>.env</code> にはキーなどの秘密が入るためです。<code>.gitignore</code> にこの2つを書いてから、最初のコミットをします。</p>
+<p>すでに記録してしまったファイルは、<code>.gitignore</code> に書き足しただけでは外れません。いったん記録から外す手順が必要です。Gitの使い方を順番に学びたい場合は、Gitのロードマップもあわせてご覧ください。</p>
+<ul>
+<li>つまずきやすい所: <code>.gitignore</code> に書いたのに、<code>.env</code> が <code>git status</code> に出続けることです。</li>
+<li>このサイトの手順記事: <a href="/h-0054/">.gitignore が効かない・反映されないときの原因と直し方（git rm --cached）</a>、<a href="/g-0006/">Gitを独学で使えるようになる順番</a></li>
+<li>公式ドキュメント: <a href="https://git-scm.com/docs/gitignore">https://git-scm.com/docs/gitignore</a></li>
+</ul>
+<h2>独学で進めるか、スクールを使うか</h2>
+<p>開発環境づくりは、このサイトの手順記事と公式ドキュメントで独学でも進められます。エラーが出たときは、エラー文のどこを読めばよいかを順番に確かめると、多くは自分で解決できます。調べ方の順番は <a href="/g-0004/">プログラミングのエラーを自力で解決する調べ方の順番</a> にまとめています。環境が整ったあとに何を作るかは、<a href="/g-0001/">Pythonを独学で業務自動化まで進める順番</a> が次の一歩になります。</p>
+<p>そのうえで、環境づくりで何度も止まってしまう場合や、画面を見ながら質問できる環境がほしい場合は、オンラインのプログラミングスクールも選択肢になります。このサイトではスクールを受講して確かめてはいないため、ここではリンクの紹介にとどめます。学べる内容、質問の受け付け方、料金などの条件は、申し込む前に公式サイトで確認してください。</p>
+<a href="https://px.a8.net/svt/ejp?a8mat=4BGGBN+16V93U+5IZ2+5YRHE" rel="nofollow">『デイトラ』で仕事につながるWebスキルを身につけよう！</a>
+<img border="0" width="1" height="1" src="https://www11.a8.net/0.gif?a8mat=4BGGBN+16V93U+5IZ2+5YRHE" alt="">
+<h2>まとめ</h2>
+<p>Pythonの開発環境は、どのPythonを使っているかを確かめ、プロジェクトごとに venv を作り、その中でパッケージ・設定・Gitを整える順に進めると、独学でも迷いにくくなります。つまずいたときは、まず「どの環境で実行したか」を確かめるのが近道です。このページは、環境づくりの手順記事が増えるたびに表と本文を更新します。</p>
+<h2>出典・参考にした公式ドキュメント</h2>
+<ul>
+<li>Python ドキュメント「Unix プラットフォームで Python を使う」: <a href="https://docs.python.org/ja/3/using/unix.html">https://docs.python.org/ja/3/using/unix.html</a></li>
+<li>Python 標準ライブラリ「venv」: <a href="https://docs.python.org/ja/3/library/venv.html">https://docs.python.org/ja/3/library/venv.html</a></li>
+<li>Python チュートリアル「仮想環境とパッケージ」: <a href="https://docs.python.org/ja/3/tutorial/venv.html">https://docs.python.org/ja/3/tutorial/venv.html</a></li>
+<li>pip User Guide: <a href="https://pip.pypa.io/en/stable/user_guide/">https://pip.pypa.io/en/stable/user_guide/</a></li>
+<li>Python Packaging User Guide「パッケージをインストールする」: <a href="https://packaging.python.org/ja/latest/tutorials/installing-packages/">https://packaging.python.org/ja/latest/tutorials/installing-packages/</a></li>
+<li>PEP 668（externally-managed environments）: <a href="https://peps.python.org/pep-0668/">https://peps.python.org/pep-0668/</a></li>
+<li>gitignore: <a href="https://git-scm.com/docs/gitignore">https://git-scm.com/docs/gitignore</a></li>
+</ul>
+<h2>関連記事</h2><ul class="cards"><li><a href="/g-0001/">Pythonを独学で業務自動化まで進める順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-17</span></li><li><a href="/g-0006/">Gitを独学で使えるようになる順番：記録・取り消し・ブランチ・GitHubまで（実行して確認した手順つき）</a><span class="meta">更新日 2026-12-11</span></li><li><a href="/g-0004/">プログラミングのエラーを自力で解決する調べ方の順番（実行して確認した手順つき）</a><span class="meta">更新日 2026-11-23</span></li><li><a href="/h-0903/">pip install で error: externally-managed-environment が出たときの原因と直し方（Ubuntu 24.04）【実行して確認】</a><span class="meta">更新日 2026-12-24</span></li><li><a href="/h-0902/">Pythonで ModuleNotFoundError: No module named が出たときの原因と直し方（venv）【実行して確認】</a><span class="meta">更新日 2026-12-21</span></li><li><a href="/h-0081/">AIが書いたコードの存在しないパッケージを見分ける方法（No matching distribution found の確認手順）【実行して確認】</a><span class="meta">更新日 2026-12-14</span></li><li><a href="/h-0018/">Pythonで .env を読み込めない（KeyError・os.getenv が None）ときの原因と python-dotenv の使い方【実行して確認】</a><span class="meta">更新日 2026-12-23</span></li><li><a href="/h-0901/">Pythonで UnicodeDecodeError: &#x27;utf-8&#x27; codec can&#x27;t decode byte が出たときの原因と直し方（日本語CSV）【実行して確認】</a><span class="meta">更新日 2026-12-26</span></li><li><a href="/h-0009/">Pythonで FileNotFoundError: [Errno 2] No such file or directory が出たときの原因と直し方（相対パスと実行場所）【実行して確認】</a><span class="meta">更新日 2026-12-24</span></li><li><a href="/h-0054/">.gitignore が効かない・反映されないときの原因と直し方（git rm --cached）【実行して確認】</a><span class="meta">更新日 2026-12-01</span></li></ul>
+</main>
+<footer><a href="/p-contact/">お問い合わせについて</a><a href="/p-ad-privacy/">広告の表示とプライバシーポリシー</a><a href="/p-about/">運営者情報とこのサイトの作り方</a><div>© 2026 動かして確かめるプログラミング帳</div></footer>
+</body></html>
