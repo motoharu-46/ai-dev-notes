@@ -22,13 +22,13 @@ footer{margin-top:48px;padding-top:16px;padding-bottom:32px;border-top:1px solid
 img{max-width:100%;height:auto}
 .code-label{font-size:12px;color:var(--muted);margin:1em 0 -6px}pre{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:12px 14px;overflow-x:auto;font-size:13.5px;line-height:1.6}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}p code,li code,td code{background:var(--soft);padding:1px 5px;border-radius:4px}
-</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Node.jsで Error: listen EADDRINUSE: address already in use が出たときの原因と直し方【実行して確認】", "datePublished": "2026-11-24", "dateModified": "2026-12-29", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0038/"}</script>
+</style><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Article", "headline": "Node.jsで Error: listen EADDRINUSE: address already in use が出たときの原因と直し方【実行して確認】", "datePublished": "2026-11-24", "dateModified": "2026-12-31", "mainEntityOfPage": "https://ai-dev-notes.cloud-ruto02.workers.dev/h-0038/"}</script>
 </head><body>
 <header><a href="/">動かして確かめるプログラミング帳</a><nav><a href="/category/howto/">手順・エラー解決</a><a href="/category/guide/">学習ロードマップ</a><a href="/category/tools/">サーバー・ツール</a><a href="/category/school/">スクール</a></nav></header>
 <main>
 <h1>Node.jsで Error: listen EADDRINUSE: address already in use が出たときの原因と直し方【実行して確認】</h1>
 <p class="pr-note">※本記事はアフィリエイト広告（PR）を含みます。</p>
-<p class="meta">公開日 <time datetime="2026-11-24">2026-11-24</time>　更新日 <time datetime="2026-12-29">2026-12-29</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/javascript/">JavaScript</a></p>
+<p class="meta">公開日 <time datetime="2026-11-24">2026-11-24</time>　更新日 <time datetime="2026-12-31">2026-12-31</time>　<a href="/category/howto/">手順・エラー解決</a> / <a href="/category/javascript/">JavaScript</a></p>
 <p>Node.js でサーバーを起動しようとしたら <code>Error: listen EADDRINUSE: address already in use :::3000</code> のようなエラーが出て、起動できなくなった人向けの記事です。どのプログラムがポートを使っているかを調べる方法、そのプログラムを止める方法、別のポートで起動できるようにする書き方と、Node.js 以外のプログラムがポートを使っていた場合の見分け方が分かります。</p>
 <p>この記事の手順は 2026年12月29日 に下記の環境で実際に実行して確認しました。</p>
 <h2>結論：同じポートを別のプロセスがすでに使っています。そのプロセスを止めるか、別のポートで起動すると直ります</h2>
@@ -200,6 +200,7 @@ Hello from port 3000</code></pre>
 <li><a href="/h-0036/">Node.jsで ReferenceError: require is not defined in ES module scope が出たときの原因と直し方【実行して確認】</a></li>
 <li><a href="/h-0074/">nginx で 502 Bad Gateway が出たときの原因と直し方（connect() failed (111: Connection refused)）</a>（nginx の後ろで Node.js のサーバーが動いていないとき）</li>
 <li><a href="/h-0075/">nginx で 403 Forbidden が出たときの原因と直し方（13: Permission denied・directory index is forbidden）</a>（サーバーは動いているのにページが見られないとき）</li>
+<li><a href="/h-0034/">npm install -g で EACCES: permission denied が出たときの原因と直し方【実行して確認】</a>（nodemon などの開発用ツールをグローバルに入れようとして止まったとき）</li>
 </ul>
 <h2>出典・参考にした公式ドキュメント</h2>
 <ul>
